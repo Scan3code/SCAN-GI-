@@ -848,6 +848,16 @@ button.spin svg{animation:rps 1s linear infinite;color:#ea580c}button.spin{point
 #v,.cam video{pointer-events:none!important;-webkit-touch-callout:none}
 video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit-media-controls-overlay-play-button,video::-webkit-media-controls-start-playback-button,video::-webkit-media-controls-play-button,video::-webkit-media-controls-enclosure,video::-webkit-media-controls-overlay-enclosure{display:none!important;opacity:0!important;-webkit-appearance:none!important}
 .ag .nm{display:block;-webkit-line-clamp:unset;-webkit-box-orient:unset;overflow:visible;white-space:normal;overflow-wrap:anywhere;word-break:break-word;hyphens:none}
+#dlist{touch-action:pan-y}
+#dlist>*{zoom:var(--z,1)}
+#dlist .ag .sk,#dlist .ag .q,#dlist .ag .no{white-space:nowrap}
+#det #dlist.zh .ag,#det #dlist.zh .th.gn{grid-template-columns:22px 60px minmax(0,1fr) 30px 62px!important;column-gap:5px!important}
+#det #dlist.zh .ag .bc,#det #dlist.zh .th.gn span:nth-child(2){display:none!important}
+#det #dlist.zs .ag{grid-template-rows:auto auto!important;row-gap:4px!important}
+#det #dlist.zs .ag .no{grid-column:1;grid-row:1}#det #dlist.zs .ag .sk{grid-column:2;grid-row:1}#det #dlist.zs .ag .q{grid-column:4;grid-row:1}#det #dlist.zs .ag .pr{grid-column:5;grid-row:1}
+#det #dlist.zs .ag .nm{grid-column:2/-1;grid-row:2;-webkit-line-clamp:3}
+#det #dlist.zs .th.gn span:nth-child(4){visibility:hidden}
+#zr{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:none;padding:8px 14px;border-radius:999px;background:var(--ac,#2563eb);color:#fff;font:700 13px system-ui,sans-serif;border:0;box-shadow:0 4px 14px #0006}
 </style>
 </head><body>
 
@@ -2164,6 +2174,28 @@ async function make(s,H,mode){if(busy)return;busy=true;try{const D=rowsOf(s);if(
  catch(e){toast('Không tạo được phiếu: '+(e&&e.message||''))}finally{busy=false}}
 window.phieuForm=function(s,mode){s=s||cur;if(!s||!s.rows||!s.rows.length)return toast('Chưa có dữ liệu để xuất');const d=new Date(s.t||Date.now()),id=String(p2(d.getDate())+p2(d.getMonth()+1)+String(d.getFullYear()).slice(-2))+'-'+String(s.id||'').slice(-4);
  make(s,{so:id,nv:'',ngay:fd(d),tai:'',lh:'',dd:'',k1:'',k2:''},mode)};
+})();
+</script>
+<script>
+/* ===== Zoom chữ 2 ngón trong chi tiết phiên: mã SKU/SL không bao giờ xuống dòng; zoom lên thì tự ẩn cột barcode, zoom nữa thì tên xuống dòng riêng ===== */
+(function(){
+const KEY='scan_dz',e=$('dlist'),det=$('det');if(!e||!det)return;let Z=1;try{Z=parseFloat(localStorage.getItem(KEY))||1}catch(x){}
+const chipEl=document.createElement('button');chipEl.id='zr';chipEl.type='button';det.appendChild(chipEl);
+const maxZ=()=>Math.max(1,Math.min(2.6,(e.clientWidth||360)/215));
+function chip(){const on=det.classList.contains('open')&&Z>1.02;chipEl.style.display=on?'block':'none';if(on)chipEl.textContent='Chữ '+Math.round(Z*100)+'% · đặt lại'}
+function apply(save){const w=e.clientWidth;if(!w)return;Z=Math.max(1,Math.min(maxZ(),Z));e.style.setProperty('--z',Z.toFixed(3));const wi=w/Z;
+ e.classList.toggle('zh',Z>1.02&&wi<335);e.classList.toggle('zs',Z>1.02&&wi<305);chip();if(save){try{localStorage.setItem(KEY,String(Z))}catch(x){}}}
+function setZ(nz,cy){const h=e.scrollHeight||1,a=(e.scrollTop+cy)/h;Z=nz;apply(false);e.scrollTop=a*e.scrollHeight-cy}
+chipEl.onclick=()=>{setZ(1,e.clientHeight/2);apply(true)};
+let p0=0,z0=1,act=false;const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+e.addEventListener('touchstart',ev=>{if(ev.touches.length===2){p0=dist(ev.touches[0],ev.touches[1])||1;z0=Z;act=true}},{passive:true});
+e.addEventListener('touchmove',ev=>{if(!act||ev.touches.length!==2)return;ev.preventDefault();const t=ev.touches,r=e.getBoundingClientRect(),cy=(t[0].clientY+t[1].clientY)/2-r.top;
+ setZ(Math.max(1,Math.min(maxZ(),z0*dist(t[0],t[1])/p0)),cy)},{passive:false});
+const end=ev=>{if(act&&ev.touches.length<2){act=false;apply(true)}};e.addEventListener('touchend',end);e.addEventListener('touchcancel',end);
+['gesturestart','gesturechange'].forEach(n=>e.addEventListener(n,ev=>ev.preventDefault(),{passive:false}));
+const _rd=renderD;renderD=function(){const r=_rd.apply(this,arguments);apply(false);return r};
+const _cd=closeDet;closeDet=function(){const r=_cd.apply(this,arguments);chipEl.style.display='none';return r};
+window.__setZ=(z)=>{Z=z;apply(true)};apply(false);
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
