@@ -852,13 +852,16 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 #dlist>*{zoom:var(--z,1)}
 #dlist>.vh{zoom:var(--zv,1);top:var(--vt,36px)}
 #dlist .ag .sk,#dlist .ag .q,#dlist .ag .no{white-space:nowrap}
-#det #dlist.zh .ag,#det #dlist.zh .th.gn{grid-template-columns:22px 60px minmax(0,1fr) 30px 62px!important;column-gap:5px!important}
+#det #dlist.zh .ag,#det #dlist.zh .th.gn{grid-template-columns:22px 60px minmax(0,1fr) 36px 62px!important;column-gap:5px!important}
 #det #dlist.zh .ag .bc,#det #dlist.zh .th.gn span:nth-child(2){display:none!important}
-#det #dlist.zs .ag{grid-template-rows:auto auto!important;row-gap:4px!important}
-#det #dlist.zs .ag .no{grid-column:1;grid-row:1}#det #dlist.zs .ag .sk{grid-column:2;grid-row:1}#det #dlist.zs .ag .q{grid-column:4;grid-row:1}#det #dlist.zs .ag .pr{grid-column:5;grid-row:1}
-#det #dlist.zs .ag .nm{grid-column:2/-1;grid-row:2;-webkit-line-clamp:3}
-#det #dlist.zs .th.gn span:nth-child(4){visibility:hidden}
+#det #dlist.zn .ag,#det #dlist.zn .th.gn{grid-template-columns:22px 60px minmax(0,1fr) 40px!important}
+#det #dlist.zn .ag .pr,#det #dlist.zn .th.gn span:nth-child(6){display:none!important}
 #zr{position:absolute;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;display:none;padding:8px 14px;border-radius:999px;background:var(--ac,#2563eb);color:#fff;font:700 13px system-ui,sans-serif;border:0;box-shadow:0 4px 14px #0006}
+.trow{display:flex;gap:8px;margin:0 12px 6px;align-items:stretch}
+#det .trow .tabs{margin:0!important;flex:1;min-width:0}
+#dsb{flex:none;width:46px;padding:0;border-radius:14px;border:1px solid var(--line);background:var(--in);color:var(--mu);display:grid;place-items:center;box-shadow:none}
+#dsb.on{color:var(--pr);border-color:var(--pr);box-shadow:0 0 0 3px #2563eb22}
+#dfind{display:none}#dfind.show{display:flex}
 </style>
 </head><body>
 
@@ -902,7 +905,7 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 <div class="acts"><button class="o" onclick="tcAll()">Tra cứu</button><button id="xbtn" onclick="xBtn()">Tạo Excel &amp; chia sẻ</button><button class="dk" id="up" onclick="upload()">Upload</button></div>
 <div class="tprog" id="tprog" style="display:none"><div class="tpt"><b id="tpl"></b><span id="tpp"></span><button id="tpx" onclick="tcStop()">Dừng</button></div><div class="tpb"><i id="tpi"></i></div><small id="tps"></small></div>
 <div style="padding:0 12px 6px"><button onclick="resumeScan()" style="width:100%;padding:10px;border-radius:12px;font-size:15px;font-weight:800;background:var(--ok);color:#fff;border:0">▶ Tiếp tục scan phiên này</button></div>
-<div class="tabs"><button class="on" id="t2" onclick="tab(2)">CỘNG DỒN (SKU)</button><button id="t1" onclick="tab(1)">DATA THÔ (LOG)</button></div>
+<div class="trow"><div class="tabs"><button class="on" id="t2" onclick="tab(2)">CỘNG DỒN (SKU)</button><button id="t1" onclick="tab(1)">DATA THÔ (LOG)</button></div><button type="button" id="dsb" aria-label="Tìm trong phiên"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button></div>
 <div class="fnd" id="dfind"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><input id="dq" type="search" enterkeyhint="search" autocomplete="off" placeholder="Tìm trong phiên: tên, SKU, mã, vendor…" oninput="dFilter()"><em id="dqn"></em></div>
 <div class="vbar" id="vbar"><button id="bbl" onclick="toggleBL()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 5v14M8 5v14M12 5v14M16 5v14M20 5v14" stroke-width="1.8"/></svg><span id="bbt">Danh sách barcode</span></button><button id="bvd" onclick="togV('vshow')"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Vendor</button><button id="bvs" onclick="togV('vsort')" style="display:none">Xếp theo vendor</button></div>
 <div class="sc" id="dlist" style="padding:0"></div></section>
@@ -2180,12 +2183,12 @@ window.phieuForm=function(s,mode){s=s||cur;if(!s||!s.rows||!s.rows.length)return
 <script>
 /* ===== Zoom chữ 2 ngón trong chi tiết phiên: mã SKU/SL không bao giờ xuống dòng; zoom lên thì tự ẩn cột barcode, zoom nữa thì tên xuống dòng riêng ===== */
 (function(){
-const KEY='scan_dz',e=$('dlist'),det=$('det');if(!e||!det)return;let Z=1;try{Z=parseFloat(localStorage.getItem(KEY))||1}catch(x){}
+const KEY='scan_dz',e=$('dlist'),det=$('det');if(!e||!det)return;let Z=1;try{localStorage.removeItem(KEY)}catch(x){}
 const chipEl=document.createElement('button');chipEl.id='zr';chipEl.type='button';det.appendChild(chipEl);
-const maxZ=()=>Math.max(1,Math.min(2.6,(e.clientWidth||360)/215));
+const maxZ=()=>Math.max(1,Math.min(2.6,(e.clientWidth||360)/243));
 function chip(){const on=det.classList.contains('open')&&Z>1.02;chipEl.style.display=on?'block':'none';if(on)chipEl.textContent='Chữ '+Math.round(Z*100)+'% · đặt lại'}
-function apply(save){const w=e.clientWidth;if(!w)return;Z=Math.max(1,Math.min(maxZ(),Z));e.style.setProperty('--z',Z.toFixed(3));const zv=1+(Z-1)*.3;e.style.setProperty('--zv',zv.toFixed(3));const wi=w/Z;
- e.classList.toggle('zh',Z>1.02&&wi<335);e.classList.toggle('zs',Z>1.02&&wi<305);{const th=e.querySelector('.th.gn');if(th)e.style.setProperty('--vt',(th.offsetHeight*Z/zv).toFixed(2)+'px')}chip();if(save){try{localStorage.setItem(KEY,String(Z))}catch(x){}}}
+function apply(save){const w=e.clientWidth;if(!w)return;Z=Math.max(1,Math.min(maxZ(),Z));e.style.setProperty('--z',Z.toFixed(3));const zv=1+(Z-1)*.15;e.style.setProperty('--zv',zv.toFixed(3));const wi=w/Z;
+ e.classList.toggle('zh',Z>=1.095);e.classList.toggle('zn',Z>=1.095&&wi<310);{const th=e.querySelector('.th.gn');if(th)e.style.setProperty('--vt',(th.offsetHeight*Z/zv).toFixed(2)+'px')}chip();}
 function setZ(nz,cy){const h=e.scrollHeight||1,a=(e.scrollTop+cy)/h;Z=nz;apply(false);e.scrollTop=a*e.scrollHeight-cy}
 chipEl.onclick=()=>{setZ(1,e.clientHeight/2);apply(true)};
 let p0=0,z0=1,act=false;const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
@@ -2195,9 +2198,16 @@ e.addEventListener('touchmove',ev=>{if(!act||ev.touches.length!==2)return;ev.pre
 const end=ev=>{if(act&&ev.touches.length<2){act=false;apply(true)}};e.addEventListener('touchend',end);e.addEventListener('touchcancel',end);
 ['gesturestart','gesturechange'].forEach(n=>e.addEventListener(n,ev=>ev.preventDefault(),{passive:false}));
 const _rd=renderD;renderD=function(){const r=_rd.apply(this,arguments);apply(false);return r};
-const _cd=closeDet;closeDet=function(){const r=_cd.apply(this,arguments);chipEl.style.display='none';return r};
+const _cd=closeDet;closeDet=function(){const r=_cd.apply(this,arguments);Z=1;apply(false);chipEl.style.display='none';return r};
+const _od=openDet;openDet=function(){Z=1;const r=_od.apply(this,arguments);apply(false);return r};
 window.__setZ=(z)=>{Z=z;apply(true)};apply(false);
 })();
+</script>
+<script>
+(function(){const b=$('dsb'),f=$('dfind');if(!b||!f)return;
+ const show=on=>{f.classList.toggle('show',on);b.classList.toggle('on',on);if(on){setTimeout(()=>{try{$('dq').focus()}catch(e){}},40)}else{$('dq').value='';dFilter()}};
+ b.onclick=()=>show(!f.classList.contains('show'));
+ const od=openDet;openDet=function(){const r=od.apply(this,arguments);f.classList.remove('show');b.classList.remove('on');return r}})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
 </body></html>
