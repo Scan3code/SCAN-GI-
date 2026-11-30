@@ -2188,7 +2188,7 @@ const chipEl=document.createElement('button');chipEl.id='zr';chipEl.type='button
 const maxZ=()=>Math.max(1,Math.min(2.6,(e.clientWidth||360)/243));
 function chip(){const on=det.classList.contains('open')&&Z>1.02;chipEl.style.display=on?'block':'none';if(on)chipEl.textContent='Chữ '+Math.round(Z*100)+'% · đặt lại'}
 function apply(save){const w=e.clientWidth;if(!w)return;Z=Math.max(1,Math.min(maxZ(),Z));e.style.setProperty('--z',Z.toFixed(3));const zv=1+(Z-1)*.15;e.style.setProperty('--zv',zv.toFixed(3));const wi=w/Z;
- e.classList.toggle('zh',Z>=1.095);e.classList.toggle('zn',Z>=1.095&&wi<310);{const th=e.querySelector('.th.gn');if(th)e.style.setProperty('--vt',(th.offsetHeight*Z/zv).toFixed(2)+'px')}chip();}
+ e.classList.toggle('zh',Z>=1.095);e.classList.toggle('zn',Z>=1.095);{const th=e.querySelector('.th.gn');if(th)e.style.setProperty('--vt',(th.offsetHeight*Z/zv).toFixed(2)+'px')}chip();}
 function setZ(nz,cy){const h=e.scrollHeight||1,a=(e.scrollTop+cy)/h;Z=nz;apply(false);e.scrollTop=a*e.scrollHeight-cy}
 chipEl.onclick=()=>{setZ(1,e.clientHeight/2);apply(true)};
 let p0=0,z0=1,act=false;const dist=(a,b)=>Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
