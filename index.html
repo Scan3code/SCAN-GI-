@@ -862,6 +862,9 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 #dsb{flex:none;width:46px;padding:0;border-radius:14px;border:1px solid var(--line);background:var(--in);color:var(--mu);display:grid;place-items:center;box-shadow:none}
 #dsb.on{color:var(--pr);border-color:var(--pr);box-shadow:0 0 0 3px #2563eb22}
 #dfind{display:none}#dfind.show{display:flex}
+#dlist .ag.mk,#dlist .it.mk{background:rgba(255,214,0,.30)!important;box-shadow:inset 4px 0 0 #f5b800;opacity:1}
+#dlist .ag.mk .q,#dlist .it.mk .qt{color:#e02020!important}
+#dlist .ag.mk .nm,#dlist .ag.mk .sk{font-weight:800}
 </style>
 </head><body>
 
@@ -983,7 +986,7 @@ const vcl=x=>{const m=String(x==null?'':x).replace(/\D/g,'');return /^\d{4,6}$/.
 const vname=v=>String((DB.vn&&DB.vn[v])||'').replace(/^\s*\d+\s*-\s*[A-Za-z]+\s*-\s*/,'').trim();
 /* Xếp theo vendor: các NCC cùng tên gốc (khác tiền tố số "233-" hoặc đuôi "-NR") nằm sát nhau, bản thường trước, bản NR ngay sau */
 const vIsNR=k=>/[\s-]nr\s*$/i.test(String(vname(k)||'')),
- vFam=k=>{const n=norm(vname(k)).replace(/^\d+\s*-\s*/,'').replace(/[\s-]*nr\s*$/,'').replace(/[^a-z0-9]/g,'');return n||('#'+k)};
+ vFam=k=>{const n=norm(vname(k)).replace(/^\d+\s*-\s*/,'').replace(/[\s-]*nr\s*$/,'').replace(/[^a-z0-9]/g,'').replace(/congty/g,'').replace(/cty/g,'');return n||('#'+k)};
 function vSortKeys(ks){const cmp=(a,b)=>a.localeCompare(b,'en',{numeric:true}),real=ks.filter(Boolean).sort(cmp),fam=new Map();
  real.forEach(k=>{const f=vFam(k);if(!fam.has(f))fam.set(f,[]);fam.get(f).push(k)});
  const out=[];fam.forEach(L=>{L.sort((a,b)=>(vIsNR(a)-vIsNR(b))||cmp(a,b));L.forEach(k=>out.push(k))});if(ks.indexOf('')>=0)out.push('');return out}
@@ -2208,6 +2211,25 @@ window.__setZ=(z)=>{Z=z;apply(true)};apply(false);
  const show=on=>{f.classList.toggle('show',on);b.classList.toggle('on',on);if(on){setTimeout(()=>{try{$('dq').focus()}catch(e){}},40)}else{$('dq').value='';dFilter()}};
  b.onclick=()=>show(!f.classList.contains('show'));
  const od=openDet;openDet=function(){const r=od.apply(this,arguments);f.classList.remove('show');b.classList.remove('on');return r}})();
+</script>
+<script>
+(function(){
+const L=$('dlist');
+function paint(){if(!cur||!L)return;const k=cur.mk2,i=cur.mk1;
+ L.querySelectorAll('.mk').forEach(x=>x.classList.remove('mk'));
+ if(tabN===2&&k!=null){const r=Array.from(L.querySelectorAll('.ag')).find(x=>x.dataset.k===k);if(r)r.classList.add('mk')}
+ else if(tabN===1&&i!=null){const r=L.querySelectorAll('.it')[i];if(r)r.classList.add('mk')}}
+const _r=renderD;renderD=function(){const x=_r.apply(this,arguments);paint();return x};
+L.addEventListener('click',e=>{if(!cur)return;if(e.target.closest('button,.bc,.bx,.bmk,.vh,.th'))return;if(e.target.closest('.ag.dn .no'))return;
+ const row=e.target.closest(tabN===2?'.ag':'.it');if(!row)return;
+ if(tabN===2){const k=row.dataset.k;cur.mk2=(cur.mk2===k)?null:k}
+ else{const i=Array.from(L.querySelectorAll('.it')).indexOf(row);cur.mk1=(cur.mk1===i)?null:i}
+ try{saveSS()}catch(_){}paint();try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}});
+/* tự tạm dừng cam sau 45s xem chi tiết */
+let T=0;const arm=()=>{clearTimeout(T);T=setTimeout(()=>{const d=$('det');if(d&&d.classList.contains('open')&&stream){stopCam();try{toast('⏸ Cam tạm dừng để đỡ nóng máy')}catch(_){}}},45000)};
+const _o=openDet;openDet=function(){const r=_o.apply(this,arguments);arm();return r};
+const _c=closeDet;closeDet=function(){clearTimeout(T);return _c.apply(this,arguments)};
+})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
 </body></html>
