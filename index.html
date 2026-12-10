@@ -2231,5 +2231,98 @@ const _o=openDet;openDet=function(){const r=_o.apply(this,arguments);arm();retur
 const _c=closeDet;closeDet=function(){clearTimeout(T);return _c.apply(this,arguments)};
 })();
 </script>
+<script>
+/* ===== Dự phòng ZXing có kiểm soát (chỉ Android/BarcodeDetector) + đo hiệu năng đọc =====
+   - ZXing chỉ chạy khi 6 khung liên tiếp không đọc được, tối đa ~1 lần/0,8 giây, và chỉ nhận khi 3 lần giống nhau + checksum.
+   - Số liệu đo: bấm 5 lần vào góc trái-trên khung camera để xem/ẩn. */
+(function(){
+const ST={f:0,ms:0,hit:0,ok:0,x:0,l:0,zt:0,zh:0,w:0,tt:[],t0:Date.now()};
+try{const o=JSON.parse(localStorage.getItem('scan_stats3')||'null');if(o&&typeof o.f==='number')Object.assign(ST,o)}catch(e){}
+let dirty=0;const save=()=>{if(!dirty)return;dirty=0;try{localStorage.setItem('scan_stats3',JSON.stringify(ST))}catch(e){}};setInterval(save,3000);
+let miss=0,zxT=0,zxLast='',zxN=0,armed=0,zc=null,zr2=null;
+function zxInit(){if(zr2)return true;if(typeof ZXing==='undefined')return false;try{const M=new Map();M.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.UPC_A]);M.set(ZXing.DecodeHintType.TRY_HARDER,true);zr2=new ZXing.MultiFormatReader();zr2.setHints(M);return true}catch(e){return false}}
+function zxTry(r){try{if(!zxInit())return null;zc=zc||document.createElement('canvas');const W=Math.min(1000,Math.round(r.w)),Hh=Math.max(40,Math.round(W*r.h/r.w));zc.width=W;zc.height=Hh;zc.getContext('2d',{willReadFrequently:true}).drawImage(v,r.x,r.y,r.w,r.h,0,0,W,Hh);
+ const res=zr2.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(zc))));let c=String(res.getText()||'').trim();if(/^\d{12}$/.test(c))c='0'+c;if(!/^\d{13}$/.test(c)||!eanOK(c))return null;return c}catch(e){return null}finally{try{zr2&&zr2.reset()}catch(e){}}}
+const _d=decodeROI;
+decodeROI=async function(r,C){const t=performance.now();let d=null;try{d=await _d.apply(this,arguments)}finally{ST.f++;ST.ms+=performance.now()-t;dirty=1}
+ if(d){ST.hit++;miss=0;return d}
+ if(bd&&r&&!C){miss++;const n=Date.now();if((miss>=6||n<armed)&&n-zxT>(n<armed?0:800)){zxT=n;ST.zt++;const c=zxTry(r);if(c){ST.zh++;if(c===zxLast&&n-zxLast_t<2500)zxN++;else{zxLast=c;zxN=1}zxLast_t=n;armed=n+2200;
+   if(zxN>=3){zxN=0;zxLast='';const w=r.w,h=r.h;return{t:c,v:c,vn:5,zx:1,box:{x:r.x+w*.2,y:r.y+h*.3,w:w*.6,h:h*.3}}}}}}
+ return null};
+let zxLast_t=0;
+let tFirst=0,tLast=0;
+const _a=accept;
+accept=function(d){const n=Date.now();if(!tFirst||n-tLast>3000)tFirst=n;tLast=n;const c0=String(d.t||'').trim();let c=/^\d{12}$/.test(c0)?'0'+c0:c0;
+ if(/^\d{13}$/.test(c)&&!eanOK(c)){ST.x++;dirty=1}else if(/^\d{13}$/.test(c)&&d.v&&d.v!==c&&d.vn<5){ST.l++;dirty=1}
+ const a0=lastAct,r=_a.apply(this,arguments);if(lastAct!==a0){ST.ok++;ST.tt.push(n-tFirst);if(ST.tt.length>60)ST.tt.shift();tFirst=0;dirty=1}return r};
+/* HUD */
+let HUD=false;try{HUD=localStorage.getItem('scan_hud')==='1'}catch(e){}
+const hd=document.createElement('div');hd.style.cssText='position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));z-index:99999;background:#000c;color:#9f9;font:11px/1.45 ui-monospace,monospace;padding:8px 10px;border-radius:10px;display:none;max-width:78vw;white-space:pre-wrap';
+const bw=document.createElement('div');bw.style.cssText='margin-top:6px;display:flex;gap:6px';
+const mkb=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='font:700 12px system-ui;padding:6px 10px;border-radius:8px;border:0;background:#2563eb;color:#fff';b.onclick=ev=>{ev.stopPropagation();f()};return b};
+const tx=document.createElement('div');hd.appendChild(tx);hd.appendChild(bw);document.body.appendChild(hd);
+bw.appendChild(mkb('+1 đọc sai',()=>{ST.w++;dirty=1;show()}));bw.appendChild(mkb('Đặt lại',()=>{Object.assign(ST,{f:0,ms:0,hit:0,ok:0,x:0,l:0,zt:0,zh:0,w:0,tt:[],t0:Date.now()});dirty=1;save();show()}));bw.appendChild(mkb('Ẩn',()=>{HUD=false;try{localStorage.setItem('scan_hud','0')}catch(e){}show()}));
+function med(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return s[s.length>>1]}
+function show(){hd.style.display=HUD?'block':'none';if(!HUD)return;const tt=ST.tt;
+ tx.textContent=['Số khung đã xử lý: '+ST.f,'Thời gian xử lý TB/khung: '+(ST.f?Math.round(ST.ms/ST.f):0)+' ms','Khung có thấy mã: '+ST.hit+(ST.f?' ('+Math.round(100*ST.hit/ST.f)+'%)':''),'Quét thành công: '+ST.ok,'Từ lúc thấy mã → ra kết quả: trung vị '+(med(tt)/1000).toFixed(2)+' s · chậm nhất '+((tt.length?Math.max.apply(null,tt):0)/1000).toFixed(2)+' s','Bị loại: checksum '+ST.x+' · hai bộ đọc lệch '+ST.l,'ZXing dự phòng: chạy '+ST.zt+' · thấy '+ST.zh,'Đọc sai (bạn bấm): '+ST.w+(ST.ok?' ('+(100*ST.w/ST.ok).toFixed(1)+'%)':'')].join('\n')}
+setInterval(()=>{if(HUD)show()},1000);
+let tp=[];document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.cam');if(!c)return;const b=c.getBoundingClientRect();if(e.clientX-b.left>70||e.clientY-b.top>70)return;const n=Date.now();tp=tp.filter(x=>n-x<2500);tp.push(n);if(tp.length>=5){tp=[];HUD=!HUD;try{localStorage.setItem('scan_hud',HUD?'1':'0')}catch(_){}show()}},true);
+show();
+})();
+</script>
+<script>
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-2): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+(function(){
+const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
+const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
+let lastF=0,lastHit=Date.now(),tFirst=0,tLast=0,nF0=0,lastCls='';
+const wrapT=(name,key,cnt)=>{const f=window[name];if(typeof f!=='function'||f.__d)return;const w=function(){const t=performance.now();try{return f.apply(this,arguments)}finally{D[key]+=performance.now()-t;if(cnt)D[cnt]++}};w.__d=1;window[name]=w};
+wrapT('vfy','tV','nV');wrapT('vfyBm','tV','nV');
+const _rf=window.refocus;if(typeof _rf==='function'){window.refocus=function(){D.rf++;D.rfT=Date.now();EV.push([Date.now(),'lấy nét lại']);if(EV.length>30)EV.shift();return _rf.apply(this,arguments)}}
+const _d=decodeROI;
+decodeROI=async function(r,C){const t=performance.now();
+ if(bd&&!bd.__d){const o=bd.detect.bind(bd);bd.detect=async function(x){const a=performance.now();try{const q=await o(x);D.bdLen=q.length;return q}finally{D.tBd+=performance.now()-a;D.nBd++}};bd.__d=1}
+ if(!bd)D.bdLen=-1;
+ let d=null;try{d=await _d.apply(this,arguments)}finally{const n=performance.now();D.fr++;D.tD+=n-t;if(lastF){const iv=n-lastF;D.ivs.push(iv);if(D.ivs.length>40)D.ivs.shift()}lastF=n;
+  if(r)D.roi=Math.round(r.w)+'×'+Math.round(r.h)+' / video '+(v.videoWidth||0)+'×'+(v.videoHeight||0)}
+ let cls='none';if(d){if(d.zx)cls='zx';else if(bd){cls=D.bdLen>0?(d.v&&d.v===String(d.t)?'cross':'rd'):'ean'}else cls=(d.v&&d.v===String(d.t))?'cross':(d.v?'ean':'rd')}
+ D.c[cls]++;lastCls=cls;{let sh=0;try{sh=sharpNow()}catch(e){}FR.push([Date.now(),Math.round(performance.now()-t),cls,D.bdLen,Math.round(sh*10)/10,d&&d.vn||0]);if(FR.length>70)FR.shift()}
+ if(cls==='none'){D.gap=Date.now()-lastHit;if(D.gap>D.gapMax)D.gapMax=D.gap}else{lastHit=Date.now();D.gap=0}
+ return d};
+const _a=accept;
+accept=function(d){const n=Date.now();if(!tFirst||n-tLast>3000){tFirst=n;nF0=D.fr}tLast=n;const c0=String(d.t||'').trim();const c=/^\d{12}$/.test(c0)?'0'+c0:c0;
+ if(/^\d{13}$/.test(c)&&!eanOK(c))D.rej++;
+ const a0=lastAct,r=_a.apply(this,arguments);
+ if(lastAct!==a0){const k=d.zx?'zx':(lastCls==='cross'?'cross':(lastCls==='ean'?'ean':'rd'));D.ok[k]++;if(n-tFirst>1200)snap('CHẬM '+((n-tFirst)/1000).toFixed(2)+'s rồi mới ra mã …'+c.slice(-5),n);D.log.unshift(((n-tFirst)/1000).toFixed(2)+'s · '+(D.fr-nF0)+' khung · '+({cross:'chéo 2 bộ đọc',rd:'chỉ máy đọc',ean:'chỉ EAN độc lập',zx:'ZXing dự phòng'})[k]+' · '+c.slice(-5));if(D.log.length>7)D.log.pop();tFirst=0}
+ return r};
+/* Panel */
+const P=document.createElement('div');P.style.cssText='position:fixed;left:6px;right:6px;top:calc(6px + env(safe-area-inset-top,0px));z-index:99998;background:#000b;color:#cfe;font:10.5px/1.35 ui-monospace,monospace;padding:6px 8px;border-radius:8px;pointer-events:none;white-space:pre-wrap;word-break:break-all';
+const B=document.createElement('div');B.style.cssText='position:fixed;right:8px;flex-wrap:wrap;justify-content:flex-end;max-width:92vw;z-index:99999;display:flex;gap:6px';
+const mk=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.style.cssText='font:700 12px system-ui;padding:7px 11px;border-radius:8px;border:0;background:#2563eb;color:#fff';b.onclick=ev=>{ev.stopPropagation();f()};return b};
+B.appendChild(mk('+1 đọc sai',()=>{D.wrong++}));B.appendChild(mk('Đặt lại',()=>{Object.assign(D,{fr:0,t:0,tD:0,tBd:0,tV:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0},rf:0,rej:0,wrong:0,gapMax:0,log:[],ivs:[],t0:Date.now()})}));
+B.appendChild(mk('Báo cáo',()=>{ta.value=SLOW.length?SLOW.join('\n\n'):'(Chưa có ca chậm nào được ghi. Hãy quét thử tem rõ nét.)';ov.style.display='flex'}));
+const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:100000;background:#000e;display:none;flex-direction:column;gap:8px;padding:10px';const ta=document.createElement('textarea');ta.readOnly=true;ta.style.cssText='flex:1;font:10px/1.35 ui-monospace,monospace;background:#111;color:#cfe;border:0;border-radius:8px;padding:8px';const ob=document.createElement('div');ob.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
+ob.appendChild(mk('Sao chép',()=>{ta.select();try{navigator.clipboard.writeText(ta.value).then(()=>toast('Đã sao chép – dán vào chat'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}}));ob.appendChild(mk('Chia sẻ',()=>{try{navigator.share?navigator.share({text:ta.value}):toast('Máy không hỗ trợ chia sẻ')}catch(e){}}));ob.appendChild(mk('Xóa ca đã ghi',()=>{SLOW.length=0;try{localStorage.removeItem('scan_slow')}catch(e){}ta.value='(đã xóa)'}));ob.appendChild(mk('Đóng',()=>{ov.style.display='none'}));ov.appendChild(ta);ov.appendChild(ob);document.body.appendChild(ov);
+let hide=false;B.appendChild(mk('Ẩn/Hiện',()=>{hide=!hide;P.style.display=hide?'none':'block'}));
+document.body.appendChild(P);document.body.appendChild(B);
+function st(){try{const s=track&&track.getSettings?track.getSettings():{};const c=track&&track.getCapabilities?track.getCapabilities():{};return {s,c}}catch(e){return{s:{},c:{}}}}
+function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0]-n)/1000).toFixed(2);return dt+'s '+f[2].padEnd(5)+' '+String(f[1]).padStart(3)+'ms nét='+f[4]+' bd='+f[3]+(f[5]?' vn='+f[5]:'')});const ev=EV.filter(e=>e[0]>n-6000).map(e=>((e[0]-n)/1000).toFixed(2)+'s '+e[1]);const{s,c}=st();const ua=navigator.userAgent;
+ SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
+function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
+ const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
+ P.textContent=['DIAG-2 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ 'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
+ 'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
+ 'Vùng đọc: '+D.roi,
+ 'Vòng lặp: '+Math.round(iv)+' ms/khung ('+(iv?(1000/iv).toFixed(1):0)+' khung/s)',
+ 'Xử lý TB: '+Math.round(D.tD/n)+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms · EAN '+(D.nV?(D.tV/D.nV).toFixed(1):0)+'ms',
+ 'Khung: '+D.fr+' | không thấy '+D.c.none+' · chéo '+D.c.cross+' · chỉ máy đọc '+D.c.rd+' · chỉ EAN '+D.c.ean+' · ZXing '+D.c.zx,
+ 'Lần dài nhất không thấy mã: '+(D.gapMax/1000).toFixed(1)+'s (đang '+(D.gap/1000).toFixed(1)+'s) · lấy nét lại '+D.rf+' lần'+(D.rf?' (cách đây '+Math.round((Date.now()-D.rfT)/1000)+'s)':''),
+ 'Quét xong: '+okN+' (chéo '+D.ok.cross+', máy đọc '+D.ok.rd+', EAN '+D.ok.ean+', ZXing '+D.ok.zx+') · bị loại checksum '+D.rej+' · bạn báo sai '+D.wrong,
+ 'Ca chậm/kẹt đã tự ghi: '+SLOW.length+' (bấm Báo cáo để xem/sao chép)','Các lần quét gần nhất:'].concat(D.log.length?D.log:['(chưa có)']).join('\n');
+ B.style.top=(P.offsetHeight+10)+'px'}
+setInterval(upd,500);upd();
+})();
+</script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
 </body></html>
