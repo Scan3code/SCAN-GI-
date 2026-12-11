@@ -2261,13 +2261,16 @@ decodeROI=async function(r,C){if(C)return _dr(r,C);window.__hi=missH>=8&&(missH&
 })();
 </script>
 <script>
-/* ZXing-JS không đọc được mã nằm DỌC (đã thử với đúng thư viện 0.21.3). Xoay ảnh 90° rồi đọc lại:
+/* ZXing-JS không đọc được mã nằm DỌC hoặc CHÉO nhiều (đã thử với đúng thư viện 0.21.3). Xoay ảnh theo các góc 90/30/150/60/120° rồi đọc lại:
    xen kẽ mỗi khung hụt; sau khi vừa đọc được dạng dọc thì thử xoay ở mọi khung trong 2 giây để đủ số lần xác nhận. */
-(function(){let rc=null,n=0,hot=0;
-window.zxRotTry=function(C,W,Hh,r,RD){try{RD=RD||(typeof zr!=='undefined'?zr:null);if(!RD)return null;const now=Date.now();if(now>hot&&(++n&1))return null;
- rc=rc||document.createElement('canvas');rc.width=Hh;rc.height=W;const x=rc.getContext('2d',{willReadFrequently:true});x.setTransform(1,0,0,1,0,0);x.translate(Hh,0);x.rotate(Math.PI/2);x.drawImage(C,0,0);x.setTransform(1,0,0,1,0,0);
+(function(){let rc=null,n=0,hotUntil=0,hotAng=90,ai=0,hc=0;const SEQ=[90,30,150,60,120];
+window.zxRotTry=function(C,W,Hh,r,RD){try{RD=RD||(typeof zr!=='undefined'?zr:null);if(!RD)return null;const now=Date.now(),hot=now<hotUntil;if(!hot&&(++n&1))return null;
+ const ang=(hot&&((hc++)&1)===0)?hotAng:SEQ[ai++%SEQ.length],rad=ang*Math.PI/180,cs=Math.abs(Math.cos(rad)),sn=Math.abs(Math.sin(rad));
+ let w2=W*cs+Hh*sn,h2=W*sn+Hh*cs,sc=Math.min(1,900/Math.max(w2,h2));w2=Math.max(32,Math.round(w2*sc));h2=Math.max(32,Math.round(h2*sc));
+ rc=rc||document.createElement('canvas');rc.width=w2;rc.height=h2;const x=rc.getContext('2d',{willReadFrequently:true});x.setTransform(1,0,0,1,0,0);x.fillStyle='#fff';x.fillRect(0,0,w2,h2);
+ x.translate(w2/2,h2/2);x.rotate(rad);x.scale(sc,sc);x.drawImage(C,-W/2,-Hh/2);x.setTransform(1,0,0,1,0,0);
  const res=RD.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(rc))));
- const t=res.getText();hot=now+2000;return{t:t,v:null,vn:0,rot:1,box:{x:r.x+r.w*.3,y:r.y+r.h*.15,w:r.w*.4,h:r.h*.7}}}catch(e){return null}};
+ const t=res.getText();hotUntil=now+2000;hotAng=ang;return{t:t,v:null,vn:0,rot:ang,box:{x:r.x+r.w*.3,y:r.y+r.h*.15,w:r.w*.4,h:r.h*.7}}}catch(e){return null}};
 })();
 </script>
 <script>
@@ -2310,7 +2313,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-6): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-7): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2349,7 +2352,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-6 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-7 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
