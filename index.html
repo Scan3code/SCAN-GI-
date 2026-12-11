@@ -1213,7 +1213,7 @@ function need(c){return CFG.kkStrict?3:2}
 function accept(d){let c=String(d.t).trim();if(/^\d{12}$/.test(c))c='0'+c;if(!c||!scanning||!H||askBusy)return;if(/^\d{13}$/.test(c)&&!eanOK(c))return;
  let nd=need(c);const n=Date.now();
  if(/^\d{13}$/.test(c)){if(d.v){if(d.v===c)nd=2;else if(d.vn>=5){c=d.v;nd=2}else{last='';cnt=0;return}}else nd=need(c)}
- if(c!==last||n-lastAt>2400){last=c;cnt=0}lastAt=n;if(++cnt<nd)return;last='';cnt=0;lastAct=Date.now();H(c,d.box)}
+ if(c!==last||n-lastAt>(window.__aw||2400)){last=c;cnt=0}lastAt=n;if(++cnt<nd)return;last='';cnt=0;lastAct=Date.now();H(c,d.box)}
 function roi(){const vw=v.videoWidth,vh=v.videoHeight,p=v.parentElement,w=p.clientWidth,h=p.clientHeight;if(!vw||!w||!h)return null;
  const k=vw+'x'+vh+'_'+w+'x'+h+'_'+DZ.toFixed(2);if(ROIC&&ROIC.k===k)return ROIC.r;
  const sc=Math.max(w/vw,h/vh),ox=(w-vw*sc)/2,oy=(h-vh*sc)/2,X=q=>((q-w/2)/DZ+w/2-ox)/sc,Y=q=>((q-h/2)/DZ+h/2-oy)/sc,x0=Math.max(0,X(w*.08)),x1=Math.min(vw,X(w*.92)),y0=Math.max(0,Y(h*.14)),y1=Math.min(vh,Y(h*.86)),r={x:x0,y:y0,w:x1-x0,h:y1-y0};ROIC={k,r};return r}
@@ -1309,7 +1309,7 @@ async function refocus(){const m=(CAPS&&CAPS.focusMode)||[];if(!track||!m.length
   await back()}catch(e){try{await back()}catch(e2){}}
  try{if(on&&track)track.applyConstraints({advanced:[{torch:true}]}).catch(()=>{})}catch(e){}
  fwBusy=false;fwShMax=0;fwPrev=null}
-function focusWatch(){if(!scanning||!track||fwBusy||v.readyState<2||!v.videoWidth)return;const now=Date.now();if(now-fwAt<120)return;fwAt=now;
+function focusWatch(){if(!scanning||!track||fwBusy||v.readyState<2||!v.videoWidth)return;if(IOS&&!((CAPS&&CAPS.focusMode)||[]).length)return;const now=Date.now();if(now-fwAt<120)return;fwAt=now;
  try{const vw=v.videoWidth,vh=v.videoHeight;fwX.drawImage(v,vw*.2,vh*.3,vw*.6,vh*.4,0,0,160,90);const d=fwX.getImageData(0,0,160,90).data,n=160*90,g=new Uint8Array(n);
   for(let i=0;i<n;i++)g[i]=(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11)|0;
   let sh=0,df=0;for(let y=0;y<89;y++)for(let x=0;x<159;x++){const i=y*160+x;sh+=Math.abs(g[i]-g[i+1])+Math.abs(g[i]-g[i+160])}
@@ -1335,8 +1335,8 @@ function zLab(){if(!track)return;const r=zRange(),L=[1,2,3,5,10].filter(p=>p<=r.
 function zDig(){v.style.transform='translateZ(0) scale('+DZ+')';ROIC=null}
 let zBusy=false,zNext=null,resHi=false,zRf=0,resBusy=false;
 /* Zoom càng cao càng cần nhiều điểm ảnh: tự nâng độ phân giải camera lên tối đa khi zoom ≥2.5×, hạ lại khi zoom ≤1.8× */
-async function resBoost(){if(!track||resBusy)return;const want=resHi?ZM>1.8:ZM>=2.5;if(want===resHi)return;resBusy=true;resHi=want;
- try{await track.applyConstraints(want?{width:{ideal:3840},height:{ideal:2160},advanced:[{focusMode:'continuous'}]}:{width:{ideal:CFG.hd?1920:1280},height:{ideal:CFG.hd?1080:720},advanced:[{focusMode:'continuous'}]})}catch(e){}
+async function resBoost(){if(!track||resBusy)return;const want=IOS?false:(resHi?ZM>1.8:ZM>=2.5);if(want===resHi)return;resBusy=true;resHi=want;
+ try{await track.applyConstraints(want?{width:{ideal:IOS?1920:3840},height:{ideal:IOS?1080:2160},advanced:[{focusMode:'continuous'}]}:{width:{ideal:(CFG.hd||IOS)?1920:1280},height:{ideal:(CFG.hd||IOS)?1080:720},advanced:[{focusMode:'continuous'}]})}catch(e){}
  ROIC=null;fwPrev=null;resBusy=false;try{setZoom(ZM,1)}catch(e){}}
 function setZoom(z,quiet){if(!track)return;const r=zRange();z=Math.max(r.min,Math.min(r.max,z));ZM=z;const hw=r.hw?Math.min(z,r.hw.max):1;DZ=Math.max(1,z/hw);zDig();zLab();CFG.zoom=+z.toFixed(2);clearTimeout(zT);zT=setTimeout(saveCfg,600);
  if(!quiet){clearTimeout(zRf);zRf=setTimeout(async()=>{await resBoost();refocus()},350)}
@@ -1356,7 +1356,7 @@ document.querySelectorAll('.cam').forEach(c=>{let d0=0,z0=1;
  c.addEventListener('click',e=>{if(!e.target.closest('.ctl')&&!e.target.closest('.camov'))tapFocus(e,c)})});
 async function startCam(){if(stream)return true;
  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('⚠️ Camera cần mở bằng HTTPS (địa chỉ bắt đầu bằng https://) và Safari/Chrome bản mới. Bạn vẫn nhập mã bằng tay được.');return false}
- const base={width:{ideal:CFG.hd?1920:1280},height:{ideal:CFG.hd?1080:720},frameRate:{ideal:30,max:30},resizeMode:{ideal:'none'},advanced:[{focusMode:'continuous'}]},get=c=>{if(SOFT&&SOFT.getVideoTracks().some(t=>t.readyState==='live')){const o=SOFT;SOFT=null;o.getTracks().forEach(t=>t.enabled=true);return Promise.resolve(o)}SOFT=null;return navigator.mediaDevices.getUserMedia({audio:false,video:c})};
+ const base={width:{ideal:(CFG.hd||IOS)?1920:1280},height:{ideal:(CFG.hd||IOS)?1080:720},frameRate:{ideal:30,max:30},resizeMode:{ideal:'none'},advanced:[{focusMode:'continuous'}]},get=c=>{if(SOFT&&SOFT.getVideoTracks().some(t=>t.readyState==='live')){const o=SOFT;SOFT=null;o.getTracks().forEach(t=>t.enabled=true);return Promise.resolve(o)}SOFT=null;return navigator.mediaDevices.getUserMedia({audio:false,video:c})};
  try{let st=null;const pref=CFG.cam||CFG.camAuto;
   if(pref){try{st=await get(Object.assign({deviceId:{exact:pref}},base))}catch(e){}}
   if(!st)st=await get(Object.assign({facingMode:{ideal:'environment'}},base));
@@ -2254,7 +2254,7 @@ const _rf=refocus;refocus=function(){if(Date.now()-SEEN<1500)return Promise.reso
 const _dr=decodeROI;
 let missH=0;
 const _vb=vfyBm;vfyBm=function(bm,b){if(!b&&!window.__hi)return null;return _vb.apply(this,arguments)};
-decodeROI=async function(r,C){if(C)return _dr(r,C);window.__hi=missH>=8&&(missH&1)===0;let d;try{d=await _dr(r,C)}finally{window.__hi=false}
+decodeROI=async function(r,C){if(C)return _dr(r,C);window.__hi=missH>=5&&(missH&1)===1;let d;try{d=await _dr(r,C)}finally{window.__hi=false}
   if(d){SEEN=Date.now();missH=0}
   if(!d&&missH>=8){const run=true;const t0=performance.now();if(run&&t0-lsAt>350){lsAt=t0;const z=lineScan(r);if(z){SEEN=Date.now();if(!d)d={t:z.t,v:z.t,vn:z.n,box:{x:r.x+r.w*.2,y:r.y+r.h*.3,w:r.w*.6,h:r.h*.4}};else{d.v=z.t;d.vn=z.n}}}}
   if(d)missH=0;else missH++;return d};
@@ -2313,7 +2313,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-7): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-10): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2325,7 +2325,7 @@ const _d=decodeROI;
 decodeROI=async function(r,C){const t=performance.now();
  if(bd&&!bd.__d){const o=bd.detect.bind(bd);bd.detect=async function(x){const a=performance.now();try{const q=await o(x);D.bdLen=q.length;return q}finally{D.tBd+=performance.now()-a;D.nBd++}};bd.__d=1}
  if(!bd)D.bdLen=-1;
- let d=null;try{d=await _d.apply(this,arguments)}finally{const n=performance.now();D.fr++;D.tD+=n-t;if(lastF){const iv=n-lastF;D.ivs.push(iv);if(D.ivs.length>40)D.ivs.shift()}lastF=n;
+ let d=null;try{d=await _d.apply(this,arguments)}finally{const n=performance.now();D.fr++;D.tD+=n-t;if(lastF){const iv=n-lastF;D.ivs.push(iv);if(D.ivs.length>40)D.ivs.shift();window.__aw=Math.max(2400,Math.min(5000,Math.round(6*D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length)))}lastF=n;
   if(r)D.roi=Math.round(r.w)+'×'+Math.round(r.h)+' / video '+(v.videoWidth||0)+'×'+(v.videoHeight||0)}
  let cls='none';if(d){if(d.zx)cls='zx';else if(bd){cls=D.bdLen>0?(d.v&&d.v===String(d.t)?'cross':'rd'):'ean'}else cls=(d.v&&d.v===String(d.t))?'cross':(d.v?'ean':'rd')}
  D.c[cls]++;lastCls=cls;{let sh=D.shl||0;if(D.fr%4===0){try{sh=sharpNow()}catch(e){}D.shl=sh}FR.push([Date.now(),Math.round(performance.now()-t),cls,D.bdLen,Math.round(sh*10)/10,d&&d.vn||0]);if(FR.length>70)FR.shift()}
@@ -2352,7 +2352,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-7 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-10 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
