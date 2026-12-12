@@ -882,6 +882,16 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 .rp{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
 .rp b{font-size:21px;line-height:1;color:#f8fafc;font-variant-numeric:tabular-nums}.rp b u{text-decoration:none;font-size:13px;margin-left:2px;opacity:.8}
 .rp em{font-style:normal;font-size:11.5px;font-weight:800;color:#4ade80;background:#16a34a26;border:1px solid #22c55e55;padding:2px 8px;border-radius:999px;white-space:nowrap}
+
+.rx{font-size:12px;font-weight:700;color:#fde68a}
+.rp small{font-size:11.5px;color:#cbd5e1;font-weight:600}
+.rhint{animation:rpulse 2s ease-in-out infinite}
+.pbx.open .rhint{animation:none}
+@keyframes rpulse{0%,100%{opacity:1;box-shadow:0 0 0 0 #fbbf2400}50%{opacity:.72;box-shadow:0 0 0 5px #fbbf2430,0 0 14px #fbbf2455}}
+.rhint i{animation:rbob 2s ease-in-out infinite}
+.pbx.open .rhint i{animation:none}
+@keyframes rbob{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
+@media (prefers-reduced-motion:reduce){.rhint,.rhint i{animation:none!important}}
 </style>
 </head><body>
 
@@ -1125,14 +1135,21 @@ function bcBlk(bc,sku){return bc||sku?`<div class="bcw${bc&&sku?' two':''}">${bc
 
 /* Thể lệ áp dụng hóa đơn: bấm xem set code (S-…) và giá giảm theo từng hạng thẻ */
 function hdx(L,A){try{const T=norm(A[0].t),D=A[0].d;if(!/\bhd\b|hoa don/.test(T)||A.some(p=>p.p>0))return'';const P=DB.promo||[],l=L.list||0,seen={},R=[];
- const sq=n=>norm(String(n).replace(/^S-\s*/i,'')).replace(/[^a-z0-9]/g,''),isS=r=>/^S-/i.test(String(r.n).trim()),okS=(r,b)=>isS(r)&&r.p>0&&(!l||r.p<l)&&r.d===D&&norm(r.t).includes(T)&&(!(b.l>0&&r.l>0)||b.l===r.l);
- const add=r=>{const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),k=r.s+'|'+r.p+'|'+tr.join();if(seen[k])return;seen[k]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length})};
- /* 1) Dòng S- nằm NGAY SAU dòng gốc trong sheet (chính xác nhất, không phụ thuộc cách đặt tên) */
- P.forEach((b,i)=>{if(b.s!==L.sku||b.d!==D||b.p>0||norm(b.t)!==T)return;const r=P[i+1];if(r&&r.s!==L.sku&&okS(r,b))add(r)});
+ const sq=n=>norm(String(n).replace(/^S-\s*/i,'')).replace(/[^a-z0-9]/g,''),isS=r=>/^S-/i.test(String(r.n).trim());
+ /* k = số lượng trong dòng set code (Combo 2 → giá gốc gấp đôi). Giá so sánh = k × giá lẻ */
+ const kOf=(r,b)=>{const bl=b.l||l,rl=r.l||0;if(bl>0&&rl>0){const k=Math.round(rl/bl);return k>=1&&Math.abs(rl-k*bl)<1?k:0}const m=String(r.u||'').match(/^\s*(\d+)\s/);return m?+m[1]:1};
+ const okS=(r,b)=>{if(!isS(r)||!(r.p>0)||r.d!==D||!norm(r.t).includes(T))return 0;const k=kOf(r,b);if(!k)return 0;const ref=(r.l>0?r.l:l*k);return !ref||r.p<ref?k:0};
+ const add=(r,k)=>{const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),ref=r.l>0?r.l:l*k,
+   ex=uq(String(r.t).split('|').map(x=>x.trim()).filter(x=>x&&norm(x)!==T&&!/thanh vien|member/.test(norm(x)))),
+   un=String(r.u||L.pr&&L.pr[0]&&L.pr[0].u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp',
+   key=r.s+'|'+r.p+'|'+tr.join();if(seen[key])return;seen[key]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:ex,un:un})};
+ /* 1) Dòng S- nằm NGAY SAU dòng gốc (có thể nhiều dòng S- liên tiếp: mỗi hạng thẻ / combo một dòng) */
+ P.forEach((b,i)=>{if(b.s!==L.sku||b.d!==D||b.p>0||norm(b.t)!==T)return;for(let q=i+1;q<P.length&&isS(P[q]);q++){const r=P[q],k=r.s!==L.sku&&okS(r,b);if(k)add(r,k)}});
  /* 2) Không có dòng liền sau: tìm dòng S- cùng tên (bỏ khoảng trắng/dấu) */
- if(!R.length){const base=sq(L.name);P.forEach(r=>{if(r.s!==L.sku&&sq(r.n)===base&&okS(r,{l:l}))add(r)})}
- if(!R.length)return'';R.sort((a,b)=>a.p-b.p);
- return'<div class="rhint"><span>Xem giá giảm theo hóa đơn</span><i>▾</i></div><div class="rdt">'+R.map(o=>`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}"><div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):'🧾 Đủ hóa đơn'}</span><span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${o.p.toLocaleString('vi-VN')}<u>đ</u></b>${l?`<em>−${(l-o.p).toLocaleString('vi-VN')}đ · −${Math.round((l-o.p)*100/l)}%</em>`:''}</div></div>`).join('')+'</div>'}catch(e){return''}}
+ if(!R.length){const base=sq(L.name);P.forEach(r=>{if(r.s!==L.sku&&sq(r.n)===base){const k=okS(r,{l:l});if(k)add(r,k)}})}
+ if(!R.length)return'';R.sort((a,b)=>a.k-b.k||a.p-b.p);
+ return'<div class="rhint"><span>Bấm xem giá giảm theo hóa đơn</span><i>▾</i></div><div class="rdt">'+R.map(o=>{const sv=o.ref?o.ref-o.p:0,f=n=>n.toLocaleString('vi-VN');
+  return`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}"><div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):(o.k>1?'📦 Combo '+o.k+' '+esc(o.un):'🧾 Đủ hóa đơn')}</span>${o.tr.length&&o.k>1?`<span class="rx">📦 Combo ${o.k} ${esc(o.un)}</span>`:''}${o.ex.map(x=>`<span class="rx">${esc(x)}</span>`).join('')}<span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${f(o.p)}<u>đ</u></b>${o.k>1?`<small>≈ ${f(Math.round(o.p/o.k))}đ/${esc(o.un)}</small>`:''}${sv>0?`<em>−${f(sv)}đ · −${Math.round(sv*100/o.ref)}%</em>`:''}</div></div>`}).join('')+'</div>'}catch(e){return''}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pbx[data-rx]');if(b)b.classList.toggle('open')});
 function card(L){if(!L.found){const b13=/^\d{13}$/.test(L.code)?L.code:'';return`<div class="card">${bcBlk(b13,L.sku)}<div class="nm">${L.sku?'Sản phẩm '+esc(L.sku):'Không tìm thấy mã '+esc(L.code)}</div><div class="mu">${DB.cat.length?'Mã này không có trong dữ liệu danh mục / khuyến mãi.':'Chưa có dữ liệu – vào ⚙️ Cài đặt để đồng bộ.'}</div>${b13&&!L.sku?'<div class="hintl"><b>Nhập SKU 7 số in trên tem</b> vào ô tra cứu phía trên rồi bấm Tìm.</div>':''}</div>`}
  const bc=/^\d{13}$/.test(L.code)?L.code:(L.cat&&/^\d{13}$/.test(L.cat.b)?L.cat.b:''),l=L.list,AP=L.pr.filter(p=>status(p.d)[2]==='on'),NP=L.pr.filter(p=>status(p.d)[2]!=='on'),hp=AP.some(p=>p.p>0&&(!l||p.p<l)),plain=[],ruled=[],MEM=[],CF=conf(L);
@@ -2342,7 +2359,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12 + HĐ2): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12 + HĐ3): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2381,7 +2398,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-12 + HĐ2 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-12 + HĐ3 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
