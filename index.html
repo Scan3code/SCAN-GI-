@@ -865,6 +865,23 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 #dlist .ag.mk,#dlist .it.mk{background:rgba(255,214,0,.30)!important;box-shadow:inset 4px 0 0 #f5b800;opacity:1}
 #dlist .ag.mk .q,#dlist .it.mk .qt{color:#e02020!important}
 #dlist .ag.mk .nm,#dlist .ag.mk .sk{font-weight:800}
+.pbx[data-rx]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rhint{display:flex;align-items:center;justify-content:center;gap:8px;margin:10px auto 2px;padding:8px 16px;width:fit-content;max-width:100%;border-radius:999px;background:#8882;border:1px solid #8885;font-size:13.5px;font-weight:700;letter-spacing:.1px;transition:background .15s}
+.rhint i{font-style:normal;font-size:12px;transition:transform .2s}
+.pbx[data-rx]:active .rhint{background:#8884}
+.pbx.open .rhint i{transform:rotate(180deg)}
+.pbx.open .rhint span{opacity:.85}
+.rdt{display:none;margin:10px 0 2px;gap:8px;flex-direction:column;text-align:left}
+.pbx.open .rdt{display:flex;animation:rdin .22s ease-out}
+@keyframes rdin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.rdr{--tc:#94a3b8;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 14px;border-radius:14px;background:#0f172acc;border:1px solid #ffffff1a;border-left:4px solid var(--tc);box-shadow:0 2px 8px #0003}
+.rdr.t-dong{--tc:#d08a4e}.rdr.t-bac{--tc:#cbd5e1}.rdr.t-vang{--tc:#fbbf24}.rdr.t-bachkim{--tc:#7dd3fc}.rdr.t-mx{--tc:#a78bfa}
+.rl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rb{font-weight:800;font-size:14.5px;color:var(--tc)}
+.rs{font-size:12.5px;color:#cbd5e1}.rs b{font-size:13.5px;color:#f8fafc;letter-spacing:.4px;font-variant-numeric:tabular-nums}
+.rp{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.rp b{font-size:21px;line-height:1;color:#f8fafc;font-variant-numeric:tabular-nums}.rp b u{text-decoration:none;font-size:13px;margin-left:2px;opacity:.8}
+.rp em{font-style:normal;font-size:11.5px;font-weight:800;color:#4ade80;background:#16a34a26;border:1px solid #22c55e55;padding:2px 8px;border-radius:999px;white-space:nowrap}
 </style>
 </head><body>
 
@@ -1105,6 +1122,18 @@ function memLine(L){return(L.pr||[]).some(p=>status(p.d)[2]==='on'&&isMem(p)&&p.
 function cfHTML(cf,pk,i){if(!cf.length)return'';
  return`<div class="cfw${pk?' okc':''}"><span class="cft">${pk?'✓ Giá KM':'⚠️ Trùng CTKM – chọn giá'}</span>${cf.map(g=>`<button class="cfb${g.p===pk?' sel':''}" data-i="${i}" data-a="pick" data-v="${g.p}"><span class="cn">${g.p.toLocaleString('vi-VN')}đ</span>${pk?'':`<span class="cd2">${esc(uq(g.rows.map(x=>x.vr?('Vendor '+x.vr.v+' −'+x.vr.pct+'%'):x.web?('Web'+(x.d?' · '+x.d:'')):(x.d||''))).join(' | '))}</span>`}</button>`).join('')}</div>`}
 function bcBlk(bc,sku){return bc||sku?`<div class="bcw${bc&&sku?' two':''}">${bc?`<div class="bcl"><svg id="bc" data-v="${bc}"></svg></div>`:''}${sku?`<div class="bcs"><span>SKU</span><b>${esc(sku)}</b><em id="bcm"></em></div>`:''}</div>`:''}
+
+/* Thể lệ áp dụng hóa đơn: bấm xem set code (S-…) và giá giảm theo từng hạng thẻ */
+function hdx(L,A){try{const T=norm(A[0].t),D=A[0].d;if(!/\bhd\b|hoa don/.test(T)||A.some(p=>p.p>0))return'';const P=DB.promo||[],l=L.list||0,seen={},R=[];
+ const sq=n=>norm(String(n).replace(/^S-\s*/i,'')).replace(/[^a-z0-9]/g,''),isS=r=>/^S-/i.test(String(r.n).trim()),okS=(r,b)=>isS(r)&&r.p>0&&(!l||r.p<l)&&r.d===D&&norm(r.t).includes(T)&&(!(b.l>0&&r.l>0)||b.l===r.l);
+ const add=r=>{const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),k=r.s+'|'+r.p+'|'+tr.join();if(seen[k])return;seen[k]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length})};
+ /* 1) Dòng S- nằm NGAY SAU dòng gốc trong sheet (chính xác nhất, không phụ thuộc cách đặt tên) */
+ P.forEach((b,i)=>{if(b.s!==L.sku||b.d!==D||b.p>0||norm(b.t)!==T)return;const r=P[i+1];if(r&&r.s!==L.sku&&okS(r,b))add(r)});
+ /* 2) Không có dòng liền sau: tìm dòng S- cùng tên (bỏ khoảng trắng/dấu) */
+ if(!R.length){const base=sq(L.name);P.forEach(r=>{if(r.s!==L.sku&&sq(r.n)===base&&okS(r,{l:l}))add(r)})}
+ if(!R.length)return'';R.sort((a,b)=>a.p-b.p);
+ return'<div class="rhint"><span>Xem giá giảm theo hóa đơn</span><i>▾</i></div><div class="rdt">'+R.map(o=>`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}"><div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):'🧾 Đủ hóa đơn'}</span><span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${o.p.toLocaleString('vi-VN')}<u>đ</u></b>${l?`<em>−${(l-o.p).toLocaleString('vi-VN')}đ · −${Math.round((l-o.p)*100/l)}%</em>`:''}</div></div>`).join('')+'</div>'}catch(e){return''}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pbx[data-rx]');if(b)b.classList.toggle('open')});
 function card(L){if(!L.found){const b13=/^\d{13}$/.test(L.code)?L.code:'';return`<div class="card">${bcBlk(b13,L.sku)}<div class="nm">${L.sku?'Sản phẩm '+esc(L.sku):'Không tìm thấy mã '+esc(L.code)}</div><div class="mu">${DB.cat.length?'Mã này không có trong dữ liệu danh mục / khuyến mãi.':'Chưa có dữ liệu – vào ⚙️ Cài đặt để đồng bộ.'}</div>${b13&&!L.sku?'<div class="hintl"><b>Nhập SKU 7 số in trên tem</b> vào ô tra cứu phía trên rồi bấm Tìm.</div>':''}</div>`}
  const bc=/^\d{13}$/.test(L.code)?L.code:(L.cat&&/^\d{13}$/.test(L.cat.b)?L.cat.b:''),l=L.list,AP=L.pr.filter(p=>status(p.d)[2]==='on'),NP=L.pr.filter(p=>status(p.d)[2]!=='on'),hp=AP.some(p=>p.p>0&&(!l||p.p<l)),plain=[],ruled=[],MEM=[],CF=conf(L);
  AP.forEach(p=>{if(isMem(p))MEM.push(p);else(String(p.t||'').trim()?ruled:plain).push(p)});
@@ -1116,7 +1145,7 @@ function card(L){if(!L.found){const b13=/^\d{13}$/.test(L.code)?L.code:'';return
  G.forEach(A=>{const sn0={};A=A.filter(p=>{const k=p.p+'|'+p.t;if(sn0[k])return false;sn0[k]=1;return true});const d=A[0].d,one=A.length===1&&A[0].p>0&&(!l||A[0].p<l);
   const T0=one?0:(A.map(p=>t2(p,l)).find(Boolean)||0);
   const ln=A.map(p=>{const T=t2(p,l);return`<div class="bt">${esc(p.t)}${p.p>0&&!one&&(!l||p.p<l)?` · giá <b>${fmt(p.p)}</b>`:''}</div>`+(T?`<div class="bt hi${T===T0?' big':''}">→ Mua 2 sản phẩm giá ${fmt(T)}</div>`:'')}).join('');
-  const bx=`<div class="pbx ${one?'km':(T0?'rule m2 full':'rule full')}"><div class="bl">${one?(A[0].vr?'🏷️ GIÁ GIẢM THEO VENDOR':'🏷️ GIÁ KHUYẾN MÃI'):hp?'🎁 ƯU ĐÃI KHUYẾN MÃI':'🎁 THỂ LỆ KHUYẾN MÃI'}</div>${one?`<div class="bp">${pnum(A[0].p)}</div>`:''}${ln}${dtm(d)}</div>`;if(one)PB.push(bx);else HR+=bx});
+  let bx=`<div class="pbx ${one?'km':(T0?'rule m2 full':'rule full')}"><div class="bl">${one?(A[0].vr?'🏷️ GIÁ GIẢM THEO VENDOR':'🏷️ GIÁ KHUYẾN MÃI'):hp?'🎁 ƯU ĐÃI KHUYẾN MÃI':'🎁 THỂ LỆ KHUYẾN MÃI'}</div>${one?`<div class="bp">${pnum(A[0].p)}</div>`:''}${ln}${hdx(L,A)}${dtm(d)}</div>`;if(!/class="rdt"/.test(bx)){}else bx=bx.replace('<div class="pbx ','<div data-rx="1" class="pbx ');if(one)PB.push(bx);else HR+=bx});
  if(PB.length)h+=PB.length===1?PB[0].replace('class="pbx km"','class="pbx km full"'):'<div class="g2 eq">'+PB.join('')+'</div>';
  h+=MEMH+HR;
  const seenNP={};NP.forEach(p=>{const k=p.d+'|'+status(p.d)[0];if(seenNP[k])return;seenNP[k]=1;h+=`<div class="tm wa" style="margin-top:6px">⏳ ${status(p.d)[0]}: ${esc(p.d||'')}</div>`});
@@ -2313,7 +2342,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12 + HĐ2): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2352,7 +2381,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-12 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-12 + HĐ2 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
