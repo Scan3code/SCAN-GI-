@@ -1134,22 +1134,36 @@ function cfHTML(cf,pk,i){if(!cf.length)return'';
 function bcBlk(bc,sku){return bc||sku?`<div class="bcw${bc&&sku?' two':''}">${bc?`<div class="bcl"><svg id="bc" data-v="${bc}"></svg></div>`:''}${sku?`<div class="bcs"><span>SKU</span><b>${esc(sku)}</b><em id="bcm"></em></div>`:''}</div>`:''}
 
 /* Thể lệ áp dụng hóa đơn: bấm xem set code (S-…) và giá giảm theo từng hạng thẻ */
-function hdx(L,A){try{const T=norm(A[0].t),D=A[0].d;if(!/\bhd\b|hoa don/.test(T)||A.some(p=>p.p>0))return'';const P=DB.promo||[],l=L.list||0,seen={},R=[];
+
+/* 1 dòng chi tiết giá: o={s,p,tr,tk,n,k,ref,ex,un}; bp = giá KM đang áp dụng của SP gốc (0 nếu không có) */
+function rdrH(o,bp){const sv=o.ref?o.ref-o.p:0,f=n=>n.toLocaleString('vi-VN'),more=bp>0&&bp*o.k>o.p?bp*o.k-o.p:0;
+ return`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}"><div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):(o.k>1?'📦 Combo '+o.k+' '+esc(o.un):(o.hd?'🧾 Đủ hóa đơn':'🔁 Đủ điều kiện'))}</span>${o.tr.length&&o.k>1?`<span class="rx">📦 Combo ${o.k} ${esc(o.un)}</span>`:''}${o.ex.map(x=>`<span class="rx">${esc(x)}</span>`).join('')}<span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${f(o.p)}<u>đ</u></b>${o.k>1?`<small>≈ ${f(Math.round(o.p/o.k))}đ/${esc(o.un)}</small>`:''}${more?`<small>giảm thêm ${f(more)}đ so với giá KM</small>`:''}${sv>0?`<em>−${f(sv)}đ · −${Math.round(sv*100/o.ref)}%</em>`:''}</div></div>`}
+/* Ưu đãi thêm theo điều kiện (vd THU CŨ - ĐỔI MỚI): SP gốc ĐÃ có giá KM riêng, thể lệ nằm ở dòng set code S- liền sau */
+function cdx(L){try{const P=DB.promo||[],l=L.list||0,G=new Map(),isS=r=>/^S-/i.test(String(r.n).trim());
+ P.forEach((b,i)=>{if(b.s!==L.sku||isS(b)||String(b.t||'').trim()||status(b.d)[2]!=='on')return;
+  for(let q=i+1;q<P.length&&isS(P[q]);q++){const r=P[q];if(r.s===L.sku||!(r.p>0)||r.d!==b.d)continue;
+   const segs=String(r.t||'').split('|').map(x=>x.trim()).filter(x=>x&&!/thanh vien|member/.test(norm(x)));if(!segs.length||!segs.some(x=>/ap dung|thu cu|doi moi|\bhd\b|hoa don|\bbill\b|uu dai|dieu kien|\bmua\b|\btang\b/.test(norm(x))))continue;
+   const bl=b.l||l,rl=r.l||0;let k=1;if(bl>0&&rl>0){k=Math.round(rl/bl);if(!(k>=1&&Math.abs(rl-k*bl)<1))continue}
+   const ref=rl>0?rl:l*k;if(ref&&r.p>=ref)continue;if(b.p>0&&r.p>=b.p*k)continue;
+   const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),key=norm(segs.join('|'))+'|'+r.d;let g=G.get(key);if(!g)G.set(key,g={rule:segs.join(' | '),d:r.d,rows:[],seen:{},bp:b.p>0?b.p:0,hd:segs.some(x=>/\bhd\b|hoa don|\bbill\b/.test(norm(x)))});
+   const kk=r.s+'|'+r.p+'|'+tr.join();if(g.seen[kk])continue;g.seen[kk]=1;
+   g.rows.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:[],un:String(r.u||b.u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp'})}});
+ let h='';G.forEach(g=>{g.rows.sort((a,b)=>a.k-b.k||a.p-b.p);h+=`<div data-rx="1" class="pbx rule full"><div class="bl">🔁 ƯU ĐÃI THÊM THEO ĐIỀU KIỆN</div><div class="bt">${esc(g.rule)}</div><div class="rhint"><span>${g.hd?'Bấm để xem giá giảm theo hóa đơn':'Bấm để xem giá giảm theo điều kiện'}</span><i>▾</i></div><div class="rdt">${g.rows.map(o=>{o.hd=g.hd;return rdrH(o,g.bp)}).join('')}</div>${dtm(g.d)}</div>`});return h}catch(e){return''}}
+function hdx(L,A){try{const T=norm(A[0].t),D=A[0].d;if(!T)return'';const P=DB.promo||[],l=L.list||0,seen={},R=[],hd=/\bhd\b|hoa don|\bbill\b/.test(T);
  const sq=n=>norm(String(n).replace(/^S-\s*/i,'')).replace(/[^a-z0-9]/g,''),isS=r=>/^S-/i.test(String(r.n).trim());
  /* k = số lượng trong dòng set code (Combo 2 → giá gốc gấp đôi). Giá so sánh = k × giá lẻ */
  const kOf=(r,b)=>{const bl=b.l||l,rl=r.l||0;if(bl>0&&rl>0){const k=Math.round(rl/bl);return k>=1&&Math.abs(rl-k*bl)<1?k:0}const m=String(r.u||'').match(/^\s*(\d+)\s/);return m?+m[1]:1};
- const okS=(r,b)=>{if(!isS(r)||!(r.p>0)||r.d!==D||!norm(r.t).includes(T))return 0;const k=kOf(r,b);if(!k)return 0;const ref=(r.l>0?r.l:l*k);return !ref||r.p<ref?k:0};
- const add=(r,k)=>{const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),ref=r.l>0?r.l:l*k,
-   ex=uq(String(r.t).split('|').map(x=>x.trim()).filter(x=>x&&norm(x)!==T&&!/thanh vien|member/.test(norm(x)))),
-   un=String(r.u||L.pr&&L.pr[0]&&L.pr[0].u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp',
-   key=r.s+'|'+r.p+'|'+tr.join();if(seen[key])return;seen[key]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:ex,un:un})};
- /* 1) Dòng S- nằm NGAY SAU dòng gốc (có thể nhiều dòng S- liên tiếp: mỗi hạng thẻ / combo một dòng) */
- P.forEach((b,i)=>{if(b.s!==L.sku||b.d!==D||b.p>0||norm(b.t)!==T)return;for(let q=i+1;q<P.length&&isS(P[q]);q++){const r=P[q],k=r.s!==L.sku&&okS(r,b);if(k)add(r,k)}});
- /* 2) Không có dòng liền sau: tìm dòng S- cùng tên (bỏ khoảng trắng/dấu) */
- if(!R.length){const base=sq(L.name);P.forEach(r=>{if(r.s!==L.sku&&sq(r.n)===base){const k=okS(r,{l:l});if(k)add(r,k)}})}
+ const okS=(r,b,strict)=>{if(!isS(r)||!(r.p>0)||r.d!==D||(strict&&!norm(r.t).includes(T)))return 0;const k=kOf(r,b);if(!k)return 0;const ref=(r.l>0?r.l:l*k);if(ref&&r.p>=ref)return 0;if(b.p>0&&r.p>=b.p*k)return 0;return k};
+ const add=(r,k,bp)=>{const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),ref=r.l>0?r.l:l*k,
+   ex=String(r.t).split('|').map(x=>x.trim()).filter(x=>x&&norm(x)!==T&&!norm(T).includes(norm(x))&&!/thanh vien|member/.test(norm(x))),
+   un=String(r.u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp',
+   key=r.s+'|'+r.p+'|'+tr.join();if(seen[key])return;seen[key]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:ex,un:un,hd:hd,bp:bp>0?bp:0})};
+ /* 1) Dòng S- nằm NGAY SAU dòng gốc (vị trí trong sheet quyết định, không phụ thuộc cách đặt tên/thể lệ); có thể nhiều dòng S- liên tiếp */
+ P.forEach((b,i)=>{if(b.s!==L.sku||b.d!==D||isS(b)||norm(b.t)!==T)return;for(let q=i+1;q<P.length&&isS(P[q]);q++){const r=P[q],k=r.s!==L.sku&&okS(r,b,0);if(k)add(r,k,b.p)}});
+ /* 2) Không có dòng liền sau: tìm dòng S- cùng tên và cùng thể lệ */
+ if(!R.length){const base=sq(L.name);P.forEach(r=>{if(r.s!==L.sku&&sq(r.n)===base){const k=okS(r,{l:l,p:0},1);if(k)add(r,k,0)}})}
  if(!R.length)return'';R.sort((a,b)=>a.k-b.k||a.p-b.p);
- return'<div class="rhint"><span>Bấm xem giá giảm theo hóa đơn</span><i>▾</i></div><div class="rdt">'+R.map(o=>{const sv=o.ref?o.ref-o.p:0,f=n=>n.toLocaleString('vi-VN');
-  return`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}"><div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):(o.k>1?'📦 Combo '+o.k+' '+esc(o.un):'🧾 Đủ hóa đơn')}</span>${o.tr.length&&o.k>1?`<span class="rx">📦 Combo ${o.k} ${esc(o.un)}</span>`:''}${o.ex.map(x=>`<span class="rx">${esc(x)}</span>`).join('')}<span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${f(o.p)}<u>đ</u></b>${o.k>1?`<small>≈ ${f(Math.round(o.p/o.k))}đ/${esc(o.un)}</small>`:''}${sv>0?`<em>−${f(sv)}đ · −${Math.round(sv*100/o.ref)}%</em>`:''}</div></div>`}).join('')+'</div>'}catch(e){return''}}
+ return'<div class="rhint"><span>'+(hd?'Bấm để xem giá giảm theo hóa đơn':'Bấm để xem giá giảm theo điều kiện')+'</span><i>▾</i></div><div class="rdt">'+R.map(o=>rdrH(o,o.bp)).join('')+'</div>'}catch(e){return''}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.pbx[data-rx]');if(b)b.classList.toggle('open')});
 function card(L){if(!L.found){const b13=/^\d{13}$/.test(L.code)?L.code:'';return`<div class="card">${bcBlk(b13,L.sku)}<div class="nm">${L.sku?'Sản phẩm '+esc(L.sku):'Không tìm thấy mã '+esc(L.code)}</div><div class="mu">${DB.cat.length?'Mã này không có trong dữ liệu danh mục / khuyến mãi.':'Chưa có dữ liệu – vào ⚙️ Cài đặt để đồng bộ.'}</div>${b13&&!L.sku?'<div class="hintl"><b>Nhập SKU 7 số in trên tem</b> vào ô tra cứu phía trên rồi bấm Tìm.</div>':''}</div>`}
  const bc=/^\d{13}$/.test(L.code)?L.code:(L.cat&&/^\d{13}$/.test(L.cat.b)?L.cat.b:''),l=L.list,AP=L.pr.filter(p=>status(p.d)[2]==='on'),NP=L.pr.filter(p=>status(p.d)[2]!=='on'),hp=AP.some(p=>p.p>0&&(!l||p.p<l)),plain=[],ruled=[],MEM=[],CF=conf(L);
@@ -1164,7 +1178,7 @@ function card(L){if(!L.found){const b13=/^\d{13}$/.test(L.code)?L.code:'';return
   const ln=A.map(p=>{const T=t2(p,l);return`<div class="bt">${esc(p.t)}${p.p>0&&!one&&(!l||p.p<l)?` · giá <b>${fmt(p.p)}</b>`:''}</div>`+(T?`<div class="bt hi${T===T0?' big':''}">→ Mua 2 sản phẩm giá ${fmt(T)}</div>`:'')}).join('');
   let bx=`<div class="pbx ${one?'km':(T0?'rule m2 full':'rule full')}"><div class="bl">${one?(A[0].vr?'🏷️ GIÁ GIẢM THEO VENDOR':'🏷️ GIÁ KHUYẾN MÃI'):hp?'🎁 ƯU ĐÃI KHUYẾN MÃI':'🎁 THỂ LỆ KHUYẾN MÃI'}</div>${one?`<div class="bp">${pnum(A[0].p)}</div>`:''}${ln}${hdx(L,A)}${dtm(d)}</div>`;if(!/class="rdt"/.test(bx)){}else bx=bx.replace('<div class="pbx ','<div data-rx="1" class="pbx ');if(one)PB.push(bx);else HR+=bx});
  if(PB.length)h+=PB.length===1?PB[0].replace('class="pbx km"','class="pbx km full"'):'<div class="g2 eq">'+PB.join('')+'</div>';
- h+=MEMH+HR;
+ h+=MEMH+HR+cdx(L);
  const seenNP={};NP.forEach(p=>{const k=p.d+'|'+status(p.d)[0];if(seenNP[k])return;seenNP[k]=1;h+=`<div class="tm wa" style="margin-top:6px">⏳ ${status(p.d)[0]}: ${esc(p.d||'')}</div>`});
  return h+'</div>'}
 /* scanner */
@@ -2359,7 +2373,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12 + HĐ3): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12 + HĐ6): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2398,7 +2412,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-12 + HĐ3 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-12 + HĐ6 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
