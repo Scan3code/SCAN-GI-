@@ -893,6 +893,8 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 .pbx.open .rhint i{animation:none}
 @keyframes rbob{0%,100%{transform:translateY(0)}50%{transform:translateY(2px)}}
 @media (prefers-reduced-motion:reduce){.rhint,.rhint i{animation:none!important}}
+.rdr{flex-wrap:wrap;row-gap:6px}.rdr .rn{flex:1 0 100%;font-weight:800;font-size:14.5px;line-height:1.3;color:#f8fafc;padding-bottom:7px;border-bottom:1px dashed #94a3b855}
+.rdr .rn::before{content:"🏷️ ";opacity:.9}
 </style>
 </head><body>
 
@@ -1138,7 +1140,7 @@ function bcBlk(bc,sku){return bc||sku?`<div class="bcw${bc&&sku?' two':''}">${bc
 
 /* 1 dòng chi tiết giá: o={s,p,tr,tk,n,k,ref,ex,un}; bp = giá KM đang áp dụng của SP gốc (0 nếu không có) */
 function rdrH(o,bp){const sv=o.ref?o.ref-o.p:0,f=n=>n.toLocaleString('vi-VN'),more=bp>0&&bp*o.k>o.p?bp*o.k-o.p:0;
- return`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}"><div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):(o.k>1?'📦 Combo '+o.k+' '+esc(o.un):(o.tc?'♻️ Thu cũ - Đổi mới':o.hd?'🧾 Đủ hóa đơn':'🔁 Đủ điều kiện'))}</span>${o.tr.length&&o.k>1?`<span class="rx">📦 Combo ${o.k} ${esc(o.un)}</span>`:''}${o.ex.map(x=>`<span class="rx">${esc(x)}</span>`).join('')}<span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${f(o.p)}<u>đ</u></b>${o.k>1?`<small>≈ ${f(Math.round(o.p/o.k))}đ/${esc(o.un)}</small>`:''}${more?`<small>giảm thêm ${f(more)}đ so với giá KM</small>`:''}${sv>0?`<em>−${f(sv)}đ · −${Math.round(sv*100/o.ref)}%</em>`:''}</div></div>`}
+ return`<div class="rdr${o.tk&&o.n===1?' t-'+o.tk:' t-mx'}">${o.nm?`<div class="rn">${esc(o.nm)}</div>`:''}<div class="rl"><span class="rb">${o.tr.length?'💳 '+o.tr.join(' + '):(o.k>1?'📦 Combo '+o.k+' '+esc(o.un):(o.tc?'♻️ Thu cũ - Đổi mới':o.hd?'🧾 Đủ hóa đơn':'🔁 Đủ điều kiện'))}</span>${o.tr.length&&o.k>1?`<span class="rx">📦 Combo ${o.k} ${esc(o.un)}</span>`:''}${o.ex.map(x=>`<span class="rx">${esc(x)}</span>`).join('')}<span class="rs">Set code <b>${esc(o.s)}</b></span></div><div class="rp"><b>${f(o.p)}<u>đ</u></b>${o.k>1?`<small>≈ ${f(Math.round(o.p/o.k))}đ/${esc(o.un)}</small>`:''}${more?`<small>giảm thêm ${f(more)}đ so với giá KM</small>`:''}${sv>0?`<em>−${f(sv)}đ · −${Math.round(sv*100/o.ref)}%</em>`:''}</div></div>`}
 /* Ưu đãi thêm theo điều kiện (vd THU CŨ - ĐỔI MỚI): SP gốc ĐÃ có giá KM riêng, thể lệ nằm ở dòng set code S- liền sau */
 function cdx(L){try{const P=DB.promo||[],l=L.list||0,G=new Map(),isS=r=>/^S-/i.test(String(r.n).trim());
  P.forEach((b,i)=>{if(b.s!==L.sku||isS(b)||String(b.t||'').trim()||status(b.d)[2]!=='on')return;
@@ -1148,7 +1150,7 @@ function cdx(L){try{const P=DB.promo||[],l=L.list||0,G=new Map(),isS=r=>/^S-/i.t
    const ref=rl>0?rl:l*k;if(ref&&r.p>=ref)continue;if(b.p>0&&r.p>=b.p*k)continue;
    const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),key=norm(segs.join('|'))+'|'+r.d;let g=G.get(key);if(!g)G.set(key,g={rule:segs.join(' | '),d:r.d,rows:[],seen:{},bp:0,tc:segs.some(x=>/thu cu|doi moi/.test(norm(x))),hd:segs.some(x=>/\bhd\b|hoa don|\bbill\b/.test(norm(x)))});
    const kk=r.s+'|'+r.p+'|'+tr.join();if(g.seen[kk])continue;g.seen[kk]=1;
-   g.rows.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:[],un:String(r.u||b.u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp'})}});
+   g.rows.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:[],nm:String(r.n||'').replace(/^S-\s*/i,'').trim(),un:String(r.u||b.u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp'})}});
  let h='';G.forEach(g=>{g.rows.sort((a,b)=>a.k-b.k||a.p-b.p);h+=`<div data-rx="1" class="pbx rule full${g.tc?' tc':''}"><div class="bl">${g.tc?'♻️ THU CŨ - ĐỔI MỚI':'🔁 ƯU ĐÃI THÊM THEO ĐIỀU KIỆN'}</div><div class="bt">${esc(g.rule)}</div><div class="rhint"><span>${g.tc?'Bấm để xem chương trình':g.hd?'Bấm để xem giá giảm theo hóa đơn':'Bấm để xem giá giảm theo điều kiện'}</span><i>▾</i></div><div class="rdt">${g.rows.map(o=>{o.hd=g.hd;o.tc=g.tc;return rdrH(o,g.bp)}).join('')}</div>${dtm(g.d)}</div>`});return h}catch(e){return''}}
 function hdx(L,A){try{const T=norm(A[0].t),D=A[0].d;if(!T)return'';const P=DB.promo||[],l=L.list||0,seen={},R=[],hd=/\bhd\b|hoa don|\bbill\b/.test(T),tc=/thu cu|doi moi/.test(T);
  const sq=n=>norm(String(n).replace(/^S-\s*/i,'')).replace(/[^a-z0-9]/g,''),isS=r=>/^S-/i.test(String(r.n).trim());
@@ -1158,7 +1160,7 @@ function hdx(L,A){try{const T=norm(A[0].t),D=A[0].d;if(!T)return'';const P=DB.pr
  const add=(r,k,bp)=>{const tk=tiersOf(r),tr=tk.map(x=>TIERS[x]),ref=r.l>0?r.l:l*k,
    ex=tc?[]:String(r.t).split('|').map(x=>x.trim()).filter(x=>x&&norm(x)!==T&&!norm(T).includes(norm(x))&&!/thanh vien|member/.test(norm(x))),
    un=String(r.u||'').replace(/^\s*\d+\s*/,'').toLowerCase()||'sp',
-   key=r.s+'|'+r.p+'|'+tr.join();if(seen[key])return;seen[key]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:ex,un:un,hd:hd,tc:tc,bp:!tc&&bp>0?bp:0})};
+   key=r.s+'|'+r.p+'|'+tr.join();if(seen[key])return;seen[key]=1;R.push({s:r.s,p:r.p,tr:tr,tk:tk[0]||'',n:tk.length,k:k,ref:ref,ex:ex,un:un,nm:String(r.n||'').replace(/^S-\s*/i,'').trim(),hd:hd,tc:tc,bp:!tc&&bp>0?bp:0})};
  /* 1) Dòng S- nằm NGAY SAU dòng gốc (vị trí trong sheet quyết định, không phụ thuộc cách đặt tên/thể lệ); có thể nhiều dòng S- liên tiếp */
  P.forEach((b,i)=>{if(b.s!==L.sku||b.d!==D||isS(b)||norm(b.t)!==T)return;for(let q=i+1;q<P.length&&isS(P[q]);q++){const r=P[q],k=r.s!==L.sku&&okS(r,b,0);if(k)add(r,k,b.p)}});
  /* 2) Không có dòng liền sau: tìm dòng S- cùng tên và cùng thể lệ */
@@ -2369,12 +2371,12 @@ function med(a){if(!a.length)return 0;const s=a.slice().sort((x,y)=>x-y);return 
 function show(){hd.style.display=HUD?'block':'none';if(!HUD)return;const tt=ST.tt;
  tx.textContent=['Số khung đã xử lý: '+ST.f,'Thời gian xử lý TB/khung: '+(ST.f?Math.round(ST.ms/ST.f):0)+' ms','Khung có thấy mã: '+ST.hit+(ST.f?' ('+Math.round(100*ST.hit/ST.f)+'%)':''),'Quét thành công: '+ST.ok,'Từ lúc thấy mã → ra kết quả: trung vị '+(med(tt)/1000).toFixed(2)+' s · chậm nhất '+((tt.length?Math.max.apply(null,tt):0)/1000).toFixed(2)+' s','Bị loại: checksum '+ST.x+' · hai bộ đọc lệch '+ST.l,'ZXing dự phòng: chạy '+ST.zt+' · thấy '+ST.zh,'Đọc sai (bạn bấm): '+ST.w+(ST.ok?' ('+(100*ST.w/ST.ok).toFixed(1)+'%)':'')].join('\n')}
 setInterval(()=>{if(HUD)show()},1000);
-let tp=[];document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.cam');if(!c)return;const b=c.getBoundingClientRect();if(e.clientX-b.left>70||e.clientY-b.top>70)return;const n=Date.now();tp=tp.filter(x=>n-x<2500);tp.push(n);if(tp.length>=5){tp=[];HUD=!HUD;try{localStorage.setItem('scan_hud',HUD?'1':'0')}catch(_){}show()}},true);
+let tp=[];document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.cam');if(!c)return;const b=c.getBoundingClientRect();if(e.clientX-b.left>70||e.clientY-b.top>70)return;const n=Date.now();tp=tp.filter(x=>n-x<2500);tp.push(n);if(tp.length>=5){tp=[]}},true);
 show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-12 + HĐ8): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-13): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2406,14 +2408,19 @@ B.appendChild(mk('+1 đọc sai',()=>{D.wrong++}));B.appendChild(mk('Đặt lạ
 B.appendChild(mk('Báo cáo',()=>{ta.value=SLOW.length?SLOW.join('\n\n'):'(Chưa có ca chậm nào được ghi. Hãy quét thử tem rõ nét.)';ov.style.display='flex'}));
 const ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:100000;background:#000e;display:none;flex-direction:column;gap:8px;padding:10px';const ta=document.createElement('textarea');ta.readOnly=true;ta.style.cssText='flex:1;font:10px/1.35 ui-monospace,monospace;background:#111;color:#cfe;border:0;border-radius:8px;padding:8px';const ob=document.createElement('div');ob.style.cssText='display:flex;gap:8px;flex-wrap:wrap';
 ob.appendChild(mk('Sao chép',()=>{ta.select();try{navigator.clipboard.writeText(ta.value).then(()=>toast('Đã sao chép – dán vào chat'),()=>document.execCommand('copy'))}catch(e){document.execCommand('copy')}}));ob.appendChild(mk('Chia sẻ',()=>{try{navigator.share?navigator.share({text:ta.value}):toast('Máy không hỗ trợ chia sẻ')}catch(e){}}));ob.appendChild(mk('Xóa ca đã ghi',()=>{SLOW.length=0;try{localStorage.removeItem('scan_slow')}catch(e){}ta.value='(đã xóa)'}));ob.appendChild(mk('Đóng',()=>{ov.style.display='none'}));ov.appendChild(ta);ov.appendChild(ob);document.body.appendChild(ov);
-let hide=false;B.appendChild(mk('Ẩn/Hiện',()=>{hide=!hide;P.style.display=hide?'none':'block'}));
-document.body.appendChild(P);document.body.appendChild(B);
+let dgOn=false;try{dgOn=localStorage.getItem('scan_diag')==='1'}catch(e){}
+const dgApply=()=>{P.style.display=dgOn?'block':'none';B.style.display=dgOn?'flex':'none'};
+window.__dg=()=>{dgOn=!dgOn;try{localStorage.setItem('scan_diag',dgOn?'1':'0')}catch(e){}dgApply();try{toast(dgOn?'Đã MỞ bảng chẩn đoán':'Đã ẨN bảng chẩn đoán')}catch(e){}};
+B.appendChild(mk('Ẩn',()=>window.__dg()));
+document.body.appendChild(P);document.body.appendChild(B);dgApply();
+/* mở/ẩn: chạm 5 lần liên tiếp (trong 3 giây) vào góc trên-trái vùng camera, hoặc 6 lần vào dải tiêu đề trên cùng */
+let dgT=[];document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.cam');let hit=false;if(c){const r=c.getBoundingClientRect();hit=e.clientX-r.left<=80&&e.clientY-r.top<=80}if(!hit&&e.clientY<=100&&!(e.target.closest&&e.target.closest('button,a,input')))hit=true;if(!hit)return;const n=Date.now();dgT=dgT.filter(x=>n-x<3000);dgT.push(n);if(dgT.length>=5){dgT=[];window.__dg()}},true);
 function st(){try{const s=track&&track.getSettings?track.getSettings():{};const c=track&&track.getCapabilities?track.getCapabilities():{};return {s,c}}catch(e){return{s:{},c:{}}}}
 function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0]-n)/1000).toFixed(2);return dt+'s '+f[2].padEnd(5)+' '+String(f[1]).padStart(3)+'ms nét='+f[4]+' bd='+f[3]+(f[5]?' vn='+f[5]:'')});const ev=EV.filter(e=>e[0]>n-6000).map(e=>((e[0]-n)/1000).toFixed(2)+'s '+e[1]);const{s,c}=st();const ua=navigator.userAgent;
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-12 + HĐ8 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-13 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
