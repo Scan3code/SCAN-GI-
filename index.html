@@ -1076,7 +1076,7 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 <div class="grp"><div class="gi"><div class="gx"><small>Mã vạch 13 số và dãy 7 số (SKU) in trên tem là HAI thứ khác nhau, không liên quan gì đến nhau. App không lấy bất kỳ con số nào trong mã 13 số để làm SKU. Chỉ khi mã 13 số chưa có trong danh mục, app mới cố đọc chữ 7 số in trên tem; đọc được thì điền, không đọc được thì để trống. Số lạ (không có trong danh mục) phải đọc trùng 3 lần mới được nhận để tránh sai; số có trong danh mục chỉ cần 1–2 lần nên rất nhanh.</small></div></div>
 <div class="gi r"><div class="gx"><b>Tự đọc khi Test giá</b><small>Quét mã 13 số không có trong danh mục → đọc 7 số trên tem rồi hiện giá và khuyến mãi.</small></div><input type="checkbox" data-k="ocrTest"></div>
 <div class="gi r"><div class="gx"><b>Tự đọc khi ScanBarcode</b><small>Chỉ chạy khi nút "Tên&giá" ở màn hình ScanBarcode đang bật và mã 13 số chưa có trong danh mục. Đọc được thì tự điền 7 số vào cột SKU; đọc không được thì để trống – bạn bấm nút hình thẻ giá cạnh dòng để nhập tay.</small></div><input type="checkbox" data-k="ocrScan"></div>
-<div class="gi r"><div class="gx"><b>Tự zoom khi mã ở xa</b><small>Khi máy nhận ra mã vạch nhưng mã còn nhỏ trong khung, app tự zoom vừa đủ cho dễ đọc, rồi tự trả về mức cũ khi bạn quét sang món khác. Chỉ dùng zoom thật của camera (iPhone/Safari thường không hỗ trợ nên tự bỏ qua). Bạn tự bấm zoom thì app tạm dừng tự động 15 giây.</small></div><input type="checkbox" data-k="az"></div>
+<div class="gi r"><div class="gx"><b>Tự zoom khi mã ở xa</b><small>Khi máy nhận ra mã vạch nhưng mã còn nhỏ trong khung, app tự zoom vừa đủ cho dễ đọc, rồi tự trả về mức cũ khi bạn quét sang món khác. Chỉ dùng zoom thật của camera (iPhone/Safari thường không hỗ trợ nên tự bỏ qua). Zoom sẽ tự trả về mức cũ ngay sau khi đọc được mã hoặc khi quét tiếp. Bạn tự bấm zoom thì app tạm dừng tự động 15 giây. Mặc định tắt.</small></div><input type="checkbox" data-k="az"></div>
 <div class="gi r"><div class="gx"><b>Tự dò zoom khi chưa thấy mã</b><small>Nếu máy đứng yên khoảng 1,5 giây mà chưa thấy mã nào, app thử zoom 2× rồi 3× và quay lại. Mặc định tắt; bật nếu hay quét hàng ở xa.</small></div><input type="checkbox" data-k="azp"></div>
 <div class="gi r"><div class="gx"><b>Tự thu nhỏ zoom khi mã đầy khung</b><small>Nếu máy đứng yên hơn 1 giây mà chưa đọc được, và ảnh toàn vạch sọc (mã to hơn khung nên bị cắt mất), app tự giảm zoom từng bước (không xuống dưới 1×). Không cần máy nhận ra mã trước. Mặc định bật trên iPhone.</small></div><input type="checkbox" data-k="azs"></div>
 
@@ -1100,7 +1100,7 @@ const $=id=>document.getElementById(id),dlg=$('dlg'),v=$('v');
 const TABS={s1:'04032026',s2:'Data_KhuyenMai',s3:'LichSuBanHang'}; // tên 3 tab trong Google Sheet (không hiện trong Cài đặt nữa)
 const DEFAULT_LINK='https://script.google.com/macros/s/AKfycbxrLbmWchZg6ASnSiAeHgK7oOZG_7pcrb3nXV0ti8U29HgyPtljO1WzQPMChrnu_FE/exec'; // <- dán link Apps Script (/exec) của bạn vào giữa 2 dấu nháy để mở web là có sẵn dữ liệu
 const LIVE_LINK='https://script.google.com/macros/s/AKfycby2rFzxcV4vgnkJyqIc4y9fN0bSWbHxP155wiWZ4u62UC5HZfm509kB-IVLVA8X33Y/exec'; // link Code.gs dùng cho nút tra cứu trực tiếp 🌐
-const DEF={dev:'',snd:1,snk:'def',vol:100,vib:1,vp:1,cd:1500,hold:0,holdN:0,ocrTest:1,ocrScan:0,az:1,azp:0,azs:(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?1:0,kkStrict:1,scanN:0,tier:'none',cam:'',camAuto:'',zoom:0,hd:((navigator.hardwareConcurrency||4)>=6?1:0),ver:3,theme:0,osku:1,np:1,sl1:1,link:'',s1:'04032026',s2:'Data_KhuyenMai',s3:'LichSuBanHang'};
+const DEF={dev:'',snd:1,snk:'def',vol:100,vib:1,vp:1,cd:1500,hold:0,holdN:0,ocrTest:1,ocrScan:0,az:0,azp:0,azs:(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?1:0,kkStrict:1,scanN:0,tier:'none',cam:'',camAuto:'',zoom:0,hd:((navigator.hardwareConcurrency||4)>=6?1:0),ver:3,theme:0,osku:1,np:1,sl1:1,link:'',s1:'04032026',s2:'Data_KhuyenMai',s3:'LichSuBanHang'};
 let CFG={...DEF},DB={cat:[],promo:[],t:0},SS=[],cur=null,catBar={},catSku={},proSku={},HS=['home','price'],tabN=2;
 const norm=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
 const num=x=>{const n=parseInt(String(x).replace(/\D/g,''),10);return isNaN(n)?0:n};
@@ -2206,7 +2206,7 @@ function resumeScan(){if(!cur)return;VPREV=undefined;lastAct=Date.now();closeDet
 ['touchstart','pointerdown','keydown','click'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
 setInterval(()=>{if(!stream||askBusy)return;const id=HS[HS.length-1];if(id!=='ses'&&id!=='price')return;if(Date.now()-lastAct<60000)return;stopCam();camMsg('⏸ Camera tạm dừng vì 1 phút không dùng. Chạm vào đây để quét tiếp')},3000);
 /* init */
-(async()=>{const sv=(await kv('cfg'))||{};if(!(sv.ver>=4)){sv.hold=0;sv.holdN=0;sv.hd=DEF.hd;sv.ver=4}if(!(sv.ver>=5)){sv.ocrScan=0;sv.ver=5}CFG={...DEF,...sv};applyTheme();tierUI();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}DB=await kv('db')||DB;SS=await kv('ss')||[];SS.forEach(s=>{if(s.type!=='kk')s.name=String(s.name).replace(/^Phiên Tra Cứu/,'Scan hàng')});SS=SS.filter(s=>!isJunk(s));saveSS();CART=await kv('cart')||[];CART.forEach(r=>{r.wait=0});
+(async()=>{const sv=(await kv('cfg'))||{};if(!(sv.ver>=4)){sv.hold=0;sv.holdN=0;sv.hd=DEF.hd;sv.ver=4}if(!(sv.ver>=5)){sv.ocrScan=0;sv.ver=5}if(!(sv.ver>=6)){sv.az=0;sv.azp=0;sv.ver=6}CFG={...DEF,...sv};applyTheme();tierUI();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}DB=await kv('db')||DB;SS=await kv('ss')||[];SS.forEach(s=>{if(s.type!=='kk')s.name=String(s.name).replace(/^Phiên Tra Cứu/,'Scan hàng')});SS=SS.filter(s=>!isJunk(s));saveSS();CART=await kv('cart')||[];CART.forEach(r=>{r.wait=0});
  if(DEFAULT_LINK)CFG.link=DEFAULT_LINK;Object.assign(CFG,TABS);const q=new URLSearchParams(location.search).get('l');if(q){CFG.link=q;history.replaceState(null,'',location.pathname)}
  saveCfg();index();bind();HS=['home','price'];go('price',1);if(CFG.link&&navigator.onLine&&(!DB.cat.length||DB.sv!==2||Date.now()-DB.t>36e5))sync(!DB.cat.length)})();
 </script><script>
@@ -2492,7 +2492,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-21): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-22): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2536,7 +2536,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-21 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-22 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':''),
  'Vùng đọc: '+D.roi,
@@ -2551,13 +2551,13 @@ setInterval(upd,500);upd();
 })();
 </script>
 <script>
-/* ===== Tự zoom (DIAG-21): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
+/* ===== Tự zoom (DIAG-22): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
 (function(){
 const A={base:null,mode:'',last:0,n:0,small:0,seen:0,userAt:0,self:0,moveAt:0,pz:0,pAt:0,prev:null};
 const cz=document.createElement('canvas');cz.width=32;cz.height=18;const zx=cz.getContext('2d',{willReadFrequently:true});
 const hwMax=()=>{try{const r=zRange();return r.hw?r.hw.max:1}catch(e){return 1}};
 function auto(z,mode){const m=hwMax();if(z>ZM){z=Math.min(z,m);if(m<1.3)return false}z=Math.max(1,z);if(!(z>0)||Math.abs(z-ZM)<.02)return false;if(A.base==null&&mode!=='str'){A.base=ZM;A.mode=mode}A.self=1;try{setZoom(z)}finally{A.self=0}A.last=Date.now();return true}
-function restore(){if(A.base==null)return;const b=A.base;A.base=null;A.mode='';A.n=0;A.small=0;A.pz=0;A.self=1;try{setZoom(b)}finally{A.self=0}A.last=Date.now()}
+function restore(){if(A.base==null)return;const b=A.base;A.rt=0;A.base=null;A.mode='';A.n=0;A.small=0;A.pz=0;A.self=1;try{setZoom(b)}finally{A.self=0}A.last=Date.now()}
 const _sz=setZoom;setZoom=function(z,q){if(!A.self&&q!==1){A.userAt=Date.now();A.base=null;A.mode='';A.pz=0}return _sz.apply(this,arguments)};
 const _dr=decodeROI;
 decodeROI=async function(r,C){const o=await _dr.apply(this,arguments);if(!C&&o&&o.box&&r)try{feed(o,r)}catch(e){}return o};
@@ -2579,12 +2579,13 @@ function stripes(){const r=roi();if(!r)return 0;sxx.drawImage(v,r.x,r.y,r.w,r.h,
  let P,B,n;if(nH>=1200&&nH>=nV*2){P=cx;B=16;n=10}else if(nV>=700&&nV>=nH*2){P=cy;B=9;n=10}else return 0;
  let act=0,first=-1,last=-1;for(let b=0;b<B;b++){let sm=0;for(let k=0;k<n;k++)sm+=P[b*n+k];if(sm>=(P===cx?60:40)){act++;if(first<0)first=b;last=b}}
  return(first<=0&&last>=B-1&&act>=B-2)?1:0}
+const _ac=accept;accept=function(){const r=_ac.apply(this,arguments);if(A.base!=null&&A.mode==='size')A.rt=Date.now()+700;return r};
 window.__az={feed:feed,A:A};
 setInterval(()=>{try{const now=Date.now();
  if(!stream||!track){A.base=null;A.mode='';A.pz=0;A.n=0;return}
+ /* trả zoom về mức cũ: ngay sau khi đọc được mã, khi tạm dừng quét, hoặc 2,5 giây không còn thấy mã */
+ if(A.base!=null&&A.mode==='size'&&now-A.last>800&&(!scanning||(A.rt&&now>A.rt)||now-A.seen>2500)){restore();return}
  if(!scanning||askBusy||!v.videoWidth||v.readyState<2)return;
- /* trả zoom về mức cũ khi 4 giây không còn thấy mã (đã quét sang món khác) */
- if(A.base!=null&&A.mode==='size'&&now-A.seen>4000&&now-A.last>1500){restore();return}
  if(CFG.azs&&ZM>1.05){const ov=stripes();sVer=ov?sVer+1:0;
   const idle=now-Math.max(A.moveAt,A.seen,A.last,A.userAt+15000-15000,typeof lastAct!=='undefined'?(lastAct||0):0);
   if(A.seen>sEp){sEp=A.seen;A.sn=0}
