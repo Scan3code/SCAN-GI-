@@ -2491,7 +2491,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-33): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-34): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2535,7 +2535,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-33 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-34 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':'')+' · '+(CAPS&&CAPS.zoom?'zoom máy '+CAPS.zoom.min+'–'+CAPS.zoom.max:'KHÔNG có zoom máy')+' · số ×'+(+DZ).toFixed(1),
  'Vùng đọc: '+D.roi,
@@ -2550,13 +2550,15 @@ setInterval(upd,500);upd();
 })();
 </script>
 <script>
-/* ===== Tự zoom (DIAG-33): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
+/* ===== Tự zoom (DIAG-34): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
 (function(){
 const A={base:null,mode:'',last:0,n:0,small:0,seen:0,userAt:0,self:0,moveAt:0,pz:0,pAt:0,prev:null};
 const cz=document.createElement('canvas');cz.width=32;cz.height=18;const zx=cz.getContext('2d',{willReadFrequently:true});
 const hwMax=()=>{try{const r=zRange();return r.hw?r.hw.max:1}catch(e){return 1}};
-function auto(z,mode){let s0=0;try{s0=sharpNow()}catch(e){}setTimeout(()=>{try{const s1=sharpNow();if(!(s0>0)||s1<s0*0.75)refocus()}catch(e){}},1300);const m=hwMax();if(z>ZM){z=Math.min(z,m);if(m<1.3)return false}z=Math.max(1,z);if(!(z>0)||Math.abs(z-ZM)<.02)return false;if(A.base==null&&mode!=='str'){A.base=ZM;A.mode=mode}const keepZ=CFG.zoom;A.self=1;try{setZoom(z)}finally{A.self=0}CFG.zoom=keepZ;A.last=Date.now();return true}
-function restore(){if(A.base==null)return;const b=A.base;A.rt=0;A.base=null;A.mode='';A.n=0;A.small=0;A.pz=0;A.self=1;try{setZoom(b)}finally{A.self=0}A.last=Date.now()}
+function quiet1(){A.qu=Date.now()+1000;A.one=1} /* 1 giây sau mỗi lần tự zoom: chỉ cho phép ĐÚNG 1 lần lấy nét lại, chặn các lần thừa */
+function auto(z,mode){const m=hwMax();if(z>ZM){z=Math.min(z,m);if(m<1.3)return false}z=Math.max(1,z);if(!(z>0)||Math.abs(z-ZM)<.02)return false;if(A.base==null&&mode!=='str'){A.base=ZM;A.mode=mode}const keepZ=CFG.zoom,hwOK=z<=m+.01;quiet1();if(hwOK)setTimeout(()=>{try{refocus()}catch(e){}},500);A.self=1;try{setZoom(z,hwOK?1:undefined)}finally{A.self=0}CFG.zoom=keepZ;A.last=Date.now();return true}
+function restore(){if(A.base==null)return;const b=A.base;A.rt=0;A.base=null;A.mode='';A.n=0;A.small=0;A.pz=0;quiet1();A.self=1;try{setZoom(b)}finally{A.self=0}A.last=Date.now()}
+const _rf3=window.refocus;if(typeof _rf3==='function')window.refocus=function(){const n=Date.now();if(A.qu&&n<A.qu){if(A.one)A.one=0;else return}return _rf3.apply(this,arguments)};
 const _sz=setZoom;setZoom=function(z,q){if(!A.self&&q!==1){A.userAt=Date.now();A.base=null;A.mode='';A.pz=0}return _sz.apply(this,arguments)};
 const _dr=decodeROI;
 decodeROI=async function(r,C){const o=await _dr.apply(this,arguments);A.fc=(A.fc||0)+1;if(!C&&o&&o.box&&r)try{feed(o,r)}catch(e){}return o};
@@ -2596,7 +2598,7 @@ setInterval(()=>{try{const now=Date.now();
  if(hwMax()<1.3){A.dbg='máy KHÔNG có zoom thật (hw='+hwMax()+')';return}
  /* đo chuyển động bằng ảnh 32×18: rất nhẹ */
  zx.drawImage(v,0,0,32,18);const d=zx.getImageData(0,0,32,18).data;let df=0;
- if(A.prev){for(let i=0;i<d.length;i+=4)df+=Math.abs(d[i+1]-A.prev[i+1]);df/=d.length/4}A.prev=d;if(df>16)A.moveAt=now;A.df=df;let lm=0;for(let i=1;i<d.length;i+=4)lm+=d[i];lm/=d.length/4;A.lum=lm;if(lm<12)A.litAt=0;else if(!A.litAt)A.litAt=now; /* hình còn ĐEN (camera đang mở) thì chưa tính là máy đứng yên */
+ if(A.prev){for(let i=0;i<d.length;i+=4)df+=Math.abs(d[i+1]-A.prev[i+1]);df/=d.length/4}A.prev=d;if(df>16&&now>(A.qu||0)+250)A.moveAt=now;A.df=df;let lm=0;for(let i=1;i<d.length;i+=4)lm+=d[i];lm/=d.length/4;A.lum=lm;if(lm<12)A.litAt=0;else if(!A.litAt)A.litAt=now; /* hình còn ĐEN (camera đang mở) thì chưa tính là máy đứng yên */
  const still=now-Math.max(A.moveAt,A.seen,A.last,A.pAt,A.rdy||0);
  A.dbg='đứng yên '+(Math.max(0,still)/1000).toFixed(1)+'s/'+(A.pz===0?'1.0':'1.2')+'s · sáng '+Math.round(A.lum||0)+' · lệch khung '+df.toFixed(0)+' (>16=đang động) · thấy mã '+((now-A.seen)/1000).toFixed(1)+'s trước · bước '+A.pz+' · zoom '+ZM.toFixed(1)+' hw×'+hwMax().toFixed(1);
  if(A.pz===0){if(A.base==null&&ZM<=1.05&&still>=1000&&(A.fc||0)-(A.f0||0)>=10&&now>(A.rdy||0)&&A.litAt&&now-A.litAt>=1500){if(auto(Math.min(2,hwMax()),'probe')){A.pz=1;A.pAt=now}}}
