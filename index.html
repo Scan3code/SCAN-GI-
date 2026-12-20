@@ -1099,6 +1099,8 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 <div class="gi"><div class="gx"><b>Bộ đọc chữ</b><small id="ocrst">…</small></div></div></div>
 <div class="gt">Độ chính xác khi quét mã vạch</div>
 <div class="grp"><div class="gi r"><div class="gx"><b>Xác nhận 3 lần liên tiếp</b><small>Áp dụng cho Kiểm kê, Scan và Test giá. Chính xác tuyệt đối; tắt để quét nhanh hơn (đọc trùng 2 lần)</small></div><input type="checkbox" data-k="kkStrict"></div></div>
+<div class="gt">Loại mã vạch cần đọc</div>
+<div class="grp"><div class="gi r"><div class="gx"><b>UPC/EAN</b><small>EAN-13, UPC-A. Luôn bật</small></div><input type="checkbox" checked disabled></div><div class="gi r"><div class="gx"><b>Code 128</b><small>Tem nội bộ/hàng nhập dạng Code 128 chứa 13 số. Chỉ nhận chuỗi đúng 13 số và đúng số kiểm tra EAN, nên không đọc nhầm các mã khác. Đổi công tắc có hiệu lực ngay</small></div><input type="checkbox" data-k="sym128"></div></div>
 <div class="gt">Gộp nhiều máy (Sheet online)</div><div class="grp"><div class="gi r"><div class="gx"><b>Tên máy này</b><small>Mỗi điện thoại đặt một tên khác nhau (vd: Máy A, Máy B) để dễ phân biệt trên Sheet.</small></div><input type="text" data-k="dev" placeholder="Máy A" maxlength="20" autocomplete="off" style="width:120px"></div></div>
 <div class="gt">Dữ liệu</div> <div class="grp"><div class="gi"><div class="gx"><b>Danh mục &amp; khuyến mãi</b><small id="stat2"></small><small id="stkst"></small></div></div> <div class="gi two"><button onclick="sync(1)">Đồng bộ ngay</button><button class="gr" onclick="chkStk()">Kiểm tra tồn</button></div> <details class="gi"><summary>Nạp file thủ công (khi không có mạng)</summary><div class="two" style="margin-top:8px"><button class="gr" onclick="chooseFile('cat')">Danh mục gốc</button><button class="gr" onclick="chooseFile('promo')">Khuyến mãi</button></div></details></div> <div class="gt">Giảm giá theo vendor</div>
 <div class="grp"><div class="gi"><div class="gx"><b>Tình trạng dữ liệu vendor</b><small id="stat3"></small></div></div></div>
@@ -1116,7 +1118,7 @@ const $=id=>document.getElementById(id),dlg=$('dlg'),v=$('v');
 const TABS={s1:'04032026',s2:'Data_KhuyenMai',s3:'LichSuBanHang'}; // tên 3 tab trong Google Sheet (không hiện trong Cài đặt nữa)
 const DEFAULT_LINK='https://script.google.com/macros/s/AKfycbxrLbmWchZg6ASnSiAeHgK7oOZG_7pcrb3nXV0ti8U29HgyPtljO1WzQPMChrnu_FE/exec'; // <- dán link Apps Script (/exec) của bạn vào giữa 2 dấu nháy để mở web là có sẵn dữ liệu
 const LIVE_LINK='https://script.google.com/macros/s/AKfycby2rFzxcV4vgnkJyqIc4y9fN0bSWbHxP155wiWZ4u62UC5HZfm509kB-IVLVA8X33Y/exec'; // link Code.gs dùng cho nút tra cứu trực tiếp 🌐
-const DEF={dev:'',snd:1,snk:'def',vol:100,vib:1,vp:1,cd:1500,hold:0,holdN:0,ocrTest:1,ocrScan:0,az:0,azp:0,azs:(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?1:0,kkStrict:1,scanN:0,tier:'none',cam:'',camAuto:'',zoom:0,hd:((navigator.hardwareConcurrency||4)>=6?1:0),ver:3,theme:0,osku:1,np:1,sl1:1,link:'',s1:'04032026',s2:'Data_KhuyenMai',s3:'LichSuBanHang'};
+const DEF={dev:'',snd:1,snk:'def',vol:100,vib:1,vp:1,cd:1500,hold:0,holdN:0,ocrTest:1,ocrScan:0,az:0,azp:0,azs:(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?1:0,kkStrict:1,sym128:1,scanN:0,tier:'none',cam:'',camAuto:'',zoom:0,hd:((navigator.hardwareConcurrency||4)>=6?1:0),ver:3,theme:0,osku:1,np:1,sl1:1,link:'',s1:'04032026',s2:'Data_KhuyenMai',s3:'LichSuBanHang'};
 let CFG={...DEF},DB={cat:[],promo:[],t:0},SS=[],cur=null,catBar={},catSku={},proSku={},HS=['home','price'],tabN=2;
 const norm=s=>String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').trim();
 const num=x=>{const n=parseInt(String(x).replace(/\D/g,''),10);return isNaN(n)?0:n};
@@ -1222,11 +1224,26 @@ async function sync(manual){const u=CFG.link.trim();if(!u){manual&&toast('Chưa 
   const a=loadRows('cat',A[CFG.s1]),b=loadRows('promo',A[CFG.s2]);DB.sv=2;if(A._ver)DB.ver=A._ver;saveDB();T1=T1||T0;toast(`Đồng bộ xong: ${a} SP, ${b} KM · tải ${((T1-T0)/1000).toFixed(1)}s + xử lý ${((performance.now()-T1)/1000).toFixed(1)}s`);fetchStock(1)}
  catch(e){manual&&toast('Không tải được dữ liệu – kiểm tra mạng')}finally{syncBtn(false)}}
 /* lookup */
-function parseRange(t){t=String(t);let P=[],m;const iso=/(\d{4})-(\d{1,2})-(\d{1,2})/g;while(m=iso.exec(t))P.push([+m[1],+m[2],+m[3]]);
- if(!P.length){const re=/(\d{1,2})[\/.\-](\d{1,2})(?:[\/.\-](\d{2,4}))?/g;while(m=re.exec(t))P.push([m[3]?(m[3].length==2?2000+ +m[3]:+m[3]):0,+m[2],+m[1]])}
- if(P.length<2)return null;const ey=P[P.length-1][0]||new Date().getFullYear();P.forEach(p=>{if(!p[0])p[0]=ey});
- const f=p=>new Date(p[0],p[1]-1,p[2]),e=f(P[P.length-1]);e.setHours(23,59,59);return[f(P[0]),e]}
-function status(t){const r=parseRange(t),n=new Date();if(!r)return['Chưa rõ thời gian','var(--mu)','on'];return n<r[0]?['Sắp có KM','var(--wa)','off']:n>r[1]?['Đã hết hạn KM','var(--bad)','off']:['Đang khuyến mãi','var(--ok)','on']}
+/* Thời gian KM: hiểu NHIỀU đợt ("ĐỢT 1 TỪ 25-27/12/2026 ; ĐỢT 2 TỪ 01-03/01/2027", "25/12 đến 27/12 và 01/01 đến 03/01/2027", "11/12 đến 13/12 & 18/12 đến 20/12/2026") */
+function parseRanges(t){t=String(t==null?'':t);const segs=t.split(/;|\n|&|\+|(?:^|\s)và(?=\s)|đ[ợo]t\s*\d+/i).filter(x=>/\d/.test(x)),out=[],Y=[];
+ const yy=v=>v.length==2?2000+ +v:+v;
+ // năm xuất hiện trong cả chuỗi (để điền cho đợt không ghi năm)
+ let m,yr=/(?:[\/.\-]|\b)((?:19|20)\d{2})\b/g;while(m=yr.exec(t))Y.push(+m[1]);const gy=Y.length?Y[Y.length-1]:new Date().getFullYear();
+ for(const sg of segs){let a=null,b=null;
+  // dạng gộp "25-27/12/2026" hoặc "25-27/12"
+  const cr=/(\d{1,2})\s*[-–]\s*(\d{1,2})\s*[\/.]\s*(\d{1,2})(?:\s*[\/.]\s*(\d{2,4}))?/g;let hit=null;
+  while(m=cr.exec(sg)){const pc=m.index>0?sg[m.index-1]:'';if(/[\d\/.\-]/.test(pc))continue;if(+m[1]<=31&&+m[2]<=31&&+m[3]<=12&&+m[1]<=+m[2]){hit=m;break}}
+  if(hit){const y=hit[4]?yy(hit[4]):0;a=[y,+hit[3],+hit[1]];b=[y,+hit[3],+hit[2]]}
+  else{const P=[];const iso=/(\d{4})-(\d{1,2})-(\d{1,2})/g;while(m=iso.exec(sg))P.push([+m[1],+m[2],+m[3]]);
+   if(!P.length){const re=/(\d{1,2})([\/.\-])(\d{1,2})(?:\2(\d{2,4}))?/g;while(m=re.exec(sg))P.push([m[4]?yy(m[4]):0,+m[3],+m[1]])}
+   if(P.length<2)continue;a=P[0];b=P[P.length-1]}
+  const aInf=!a[0],ey=b[0]||gy;b=[ey,b[1],b[2]];a=[a[0]||ey,a[1],a[2]];
+  const f=p=>new Date(p[0],p[1]-1,p[2]);let s0=f(a),e0=f(b);
+  if(s0>e0&&aInf){s0=new Date(a[0]-1,a[1]-1,a[2])}  // "25/12 đến 03/01/2027": đợt vắt qua năm
+  if(isNaN(s0)||isNaN(e0)||s0>e0)continue;e0.setHours(23,59,59);out.push([s0,e0])}
+ return out}
+function parseRange(t){const R=parseRanges(t);return R.length?[R[0][0],R[R.length-1][1]]:null}
+function status(t){const R=parseRanges(t),n=new Date();if(!R.length)return['Chưa rõ thời gian','var(--mu)','on'];if(R.some(r=>n>=r[0]&&n<=r[1]))return['Đang khuyến mãi','var(--ok)','on'];return R.some(r=>n<r[0])?['Sắp có KM','var(--wa)','off']:['Đã hết hạn KM','var(--bad)','off']}
 function lookup(raw){const code=String(raw).trim().replace(/\s/g,'');const row=catBar[key(code)];let sku=row&&row.s;if(!sku&&DB.om&&DB.om[code])sku=DB.om[code];if(!sku&&OM2[code])sku=OM2[code];
  if(!sku){if(/^\d{7}$/.test(code))sku=code}
  const cat=row||catSku[sku],pr0=(sku&&proSku[sku])||[],nm0=(pr0[0]&&pr0[0].n)||(cat&&cat.n)||'',ls0=(pr0[0]&&pr0[0].l)||(cat&&cat.p)||0,pr=pr0.concat(vendRows(code,cat,sku,nm0,ls0)),act=pr.filter(p=>status(p.d)[2]==='on');
@@ -1567,12 +1584,16 @@ async function startCam(){if(stream)return true;
   try{await track.applyConstraints({advanced:[{pointsOfInterest:[{x:.5,y:.5}]}]})}catch(e){}
   ctlInit();setTimeout(()=>resBoost(),400);
   det=true;bd=null;zr=null;
-  if('BarcodeDetector' in window){try{bd=new BarcodeDetector({formats:['ean_13','upc_a']})}catch(e){bd=null}}
+  if('BarcodeDetector' in window){try{bd=mkBD()}catch(e){bd=null}}
   if(!bd&&typeof ZXing==='undefined')toast('Chưa tải được thư viện đọc mã – kiểm tra mạng');
   if(!bd&&typeof ZXing!=='undefined'){const M=new Map();M.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,['EAN_13','UPC_A'].map(f=>ZXing.BarcodeFormat[f]));M.set(ZXing.DecodeHintType.TRY_HARDER,true);zr=new ZXing.MultiFormatReader();zr.setHints(M)}
   resHi=false;camMsg('');shMax=0;fwPrev=null;fwDone=true;fwShMax=0;ROIC=null;setTimeout(refocus,500);try{if(navigator.wakeLock&&!WL)navigator.wakeLock.request('screen').then(l=>{WL=l;l.addEventListener('release',()=>{WL=null})}).catch(()=>{})}catch(e){}startLoop();return true
  }catch(e){stream=null;camMsg(e&&e.name==='NotAllowedError'?'🔒 Chưa cấp quyền camera. Vào Cài đặt trình duyệt → Camera → Cho phép, rồi chạm vào đây':e&&e.name==='NotFoundError'?'Không tìm thấy camera':'📷 Chạm vào đây để bật camera');return false}}
 async function nextLens(){if(LENS.length<2)return;const c0=track&&track.getSettings?track.getSettings().deviceId:'',i=LENS.findIndex(d=>d.deviceId===c0),n=LENS[(i+1)%LENS.length];CFG.cam=n.deviceId;CFG.zoom=0;saveCfg();stopCam(true);toast('Ống kính '+(((i<0?0:i)+1)%LENS.length+1)+'/'+LENS.length);if(await startCam())armScan()}
+/* Bộ dò mã: EAN/UPC luôn đọc; Code 128 chỉ khi bật trong Cài đặt, và chỉ nhận chuỗi 13 số đúng số kiểm tra EAN */
+function mkBD(){const mk=f=>{const d=new BarcodeDetector({formats:f}),o=d.detect.bind(d);d.detect=async x=>{const a=await o(x);return a.filter(q=>q.format!=='code_128'||(CFG.sym128&&/^\d{13}$/.test(q.rawValue)&&eanOK(q.rawValue)))};return d};
+ if(CFG.sym128){try{return mk(['ean_13','upc_a','code_128'])}catch(e){}}return mk(['ean_13','upc_a'])}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.k==='sym128')setTimeout(()=>{if(bd){try{bd=mkBD()}catch(x){}}},0)});
 let SOFT=null;
 /* iPhone: tạm tắt camera bằng cách 'ngủ' luồng (không đóng) để lần mở lại không bị hỏi quyền nữa */
 function stopCam(hard){looping=false;scanning=false;if(WL){try{WL.release()}catch(e){}WL=null}on=false;document.querySelectorAll('.tcb').forEach(b=>b.classList.remove('lit'));if(stream){if(IOS&&!hard){try{stream.getTracks().forEach(t=>t.enabled=false);SOFT=stream}catch(e){stream.getTracks().forEach(t=>t.stop())}}else{stream.getTracks().forEach(t=>t.stop())}stream=null}if(hard&&SOFT){SOFT.getTracks().forEach(t=>t.stop());SOFT=null}track=null}
@@ -2452,6 +2473,7 @@ const _vb=vfyBm;vfyBm=function(bm,b){if(!b&&!window.__hi)return null;return _vb.
 decodeROI=async function(r,C){if(C)return _dr(r,C);window.__hi=missH>=5&&(missH&1)===1;let d;try{d=await _dr(r,C)}finally{window.__hi=false}
   if(d){SEEN=Date.now();missH=0}
   if(!d&&missH>=8&&!bd){const run=true;const t0=performance.now();if(run&&t0-lsAt>350){lsAt=t0;const z=lineScan(r);if(z){SEEN=Date.now();if(!d)d={t:z.t,v:z.t,vn:z.n,box:{x:r.x+r.w*.2,y:r.y+r.h*.3,w:r.w*.6,h:r.h*.4}};else{d.v=z.t;d.vn=z.n}}}}
+  if(!d&&CFG.sym128&&missH>=(bd?3:2)&&missH%(bd?4:3)===(bd?3:2)&&window.c128Try){const z=c128Try(r);if(z){SEEN=Date.now();d=z}}
   if(d)missH=0;else missH++;return d};
 })();
 </script>
@@ -2508,7 +2530,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-36): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-40): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2552,7 +2574,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-36 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-40 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':'')+' · '+(CAPS&&CAPS.zoom?'zoom máy '+CAPS.zoom.min+'–'+CAPS.zoom.max:'KHÔNG có zoom máy')+' · số ×'+(+DZ).toFixed(1),
  'Vùng đọc: '+D.roi,
@@ -2567,7 +2589,7 @@ setInterval(upd,500);upd();
 })();
 </script>
 <script>
-/* ===== Tự zoom (DIAG-36): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
+/* ===== Tự zoom (DIAG-40): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
 (function(){
 const A={base:null,mode:'',last:0,n:0,small:0,seen:0,userAt:0,self:0,moveAt:0,pz:0,pAt:0,prev:null};
 const cz=document.createElement('canvas');cz.width=32;cz.height=18;const zx=cz.getContext('2d',{willReadFrequently:true});
@@ -2623,6 +2645,40 @@ setInterval(()=>{try{const now=Date.now();
  else if(A.pz===1&&still>=1200){if(hwMax()>=3&&auto(3,'probe')){A.pz=2;A.pAt=now}else{restore();A.pAt=now+3000}}
  else if(A.pz===2&&still>=1200){restore();A.pAt=now+3000}
 }catch(e){}},250);
+})();
+</script>
+<script>
+/* ===== Đọc mã mờ/nhạt/có vệt loá: tự khoanh vùng sọc mã -> cắt sát -> co giãn về cỡ ~3 điểm ảnh/vạch -> kéo giãn tương phản -> ZXing ===== */
+(function(){
+const ec=document.createElement('canvas'),ecx=ec.getContext('2d',{willReadFrequently:true});
+function locate(g,w,h){const B=Math.max(8,Math.round(w/60)),bw=Math.floor(w/B),bh=Math.floor(h/B);if(bw<4||bh<3)return null;const S=new Float32Array(bw*bh);let mx=0;
+ for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let sx=0,sy=0;for(let y=by*B+1;y<by*B+B-1;y++){let i=y*w+bx*B+1;for(let x=1;x<B-1;x++,i++){sx+=Math.abs(g[i+1]-g[i-1]);sy+=Math.abs(g[i+w]-g[i-w])}}const v=Math.max(0,sx-1.1*sy);S[by*bw+bx]=v;if(v>mx)mx=v}
+ if(mx<B*B*6)return null;const th=mx*.3,seen=new Uint8Array(bw*bh);let best=null;
+ for(let s=0;s<S.length;s++){if(seen[s]||S[s]<th)continue;const st=[s];seen[s]=1;let sum=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
+  while(st.length){const c=st.pop(),cx=c%bw,cy=(c/bw)|0;sum+=S[c];if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;
+   for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=bw||ny>=bh)continue;const n=ny*bw+nx;if(!seen[n]&&S[n]>=th){seen[n]=1;st.push(n)}}}
+  if(!best||sum>best.sum)best={sum:sum,x0:x0*B,x1:(x1+1)*B,y0:y0*B,y1:(y1+1)*B}}
+ return best}
+window.enhTry=function(C,RD,r){try{if(!RD||!C)return null;const W=C.width,H=C.height;if(W<200||H<60)return null;
+ const X=C.getContext('2d'),d=X.getImageData(0,0,W,H).data,g=new Uint8Array(W*H);for(let i=0,j=0;j<g.length;i+=4,j++)g[j]=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
+ const L=locate(g,W,H);if(!L)return null;const bw=L.x1-L.x0,bh=L.y1-L.y0;if(bw<70||bw<bh*1.1||bw>W*.97)return null;
+ const MX=.4,MY=.08,px=Math.max(0,L.x0-bw*MX),py=Math.max(0,L.y0-bh*MY),pw=Math.min(W-px,bw*(1+2*MX)),ph=Math.min(H-py,bh*(1+2*MY));
+ for(const T of [300,340,380,420]){const ow=Math.max(80,Math.min(1400,Math.round(pw*T/bw))),oh=Math.max(30,Math.round(ph*ow/pw));ec.width=ow;ec.height=oh;ecx.imageSmoothingEnabled=true;ecx.imageSmoothingQuality='high';ecx.drawImage(C,px,py,pw,ph,0,0,ow,oh);
+  const im=ecx.getImageData(0,0,ow,oh),q=im.data,hh=new Uint32Array(256),n=ow*oh;for(let i=0;i<q.length;i+=4){const y=(q[i]*77+q[i+1]*150+q[i+2]*29)>>8;q[i]=y;hh[y]++}
+  let c=0,a=0,b=255;for(let i=0;i<256;i++){c+=hh[i];if(c>n*.02){a=i;break}}c=0;for(let i=255;i>=0;i--){c+=hh[i];if(c>n*.02){b=i;break}}
+  if(b-a>=40){const s=255/(b-a);for(let i=0;i<q.length;i+=4){const y=Math.max(0,Math.min(255,(q[i]-a)*s))|0;q[i]=q[i+1]=q[i+2]=y;q[i+3]=255}}else for(let i=0;i<q.length;i+=4){q[i+1]=q[i+2]=q[i];q[i+3]=255}
+  ecx.putImageData(im,0,0);
+  try{const res=RD.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(ec))));const t=String(res.getText()||'').trim();if(t){const k=r?r.w/W:1;return{t:t,v:null,vn:0,enh:1,box:{x:(r?r.x:0)+L.x0*k,y:(r?r.y:0)+L.y0*k,w:bw*k,h:bh*k}}}}catch(e){}finally{try{RD.reset&&RD.reset()}catch(e){}}}
+ return null}catch(e){return null}};
+})();
+
+/* Mã Code 128 chứa 13 số EAN (tem nội bộ/hàng nhập, ví dụ 8935337519531): máy đọc EAN không thấy loại này. Chỉ chạy khi các khung liên tiếp đều hụt (≥3 hụt, cách nhau ≥0,5 giây),
+   chỉ nhận chuỗi đúng 13 số và đúng số kiểm tra EAN nên không làm đổi cách đọc mã EAN hiện có. */
+(function(){let R=null,cc=null,at=0;
+window.c128Try=function(r){try{if(typeof ZXing==='undefined'||!r||!window.enhTry)return null;const n=Date.now();if(n-at<500)return null;at=n;
+ if(!R){const M=new Map();M.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.CODE_128]);M.set(ZXing.DecodeHintType.TRY_HARDER,true);R=new ZXing.MultiFormatReader();R.setHints(M)}
+ cc=cc||document.createElement('canvas');const W=Math.min(1000,Math.round(r.w)),Hh=Math.max(60,Math.round(W*r.h/r.w));cc.width=W;cc.height=Hh;cc.getContext('2d',{willReadFrequently:true}).drawImage(v,r.x,r.y,r.w,r.h,0,0,W,Hh);
+ const e=window.enhTry(cc,R,r);if(!e)return null;const c=String(e.t||'').trim();if(!/^\d{13}$/.test(c)||!eanOK(c))return null;return{t:c,v:c,vn:5,c128:1,box:e.box}}catch(e){return null}};
 })();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
