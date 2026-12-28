@@ -1016,15 +1016,13 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 .rdr .rn,.rdr.cp .rn{display:block!important;-webkit-line-clamp:unset!important;line-clamp:unset!important;overflow:visible!important;overflow-wrap:anywhere!important;word-break:normal!important}
 .rdr .rl{overflow:visible!important}
 
-/* ô tick SKU nhỏ dưới nút ✓ (chỉ ScanBarcode) */
-#ses .row2 .okcol{flex:none;width:46px;height:auto;display:flex;flex-direction:column;gap:5px}
-#ses .row2 .okcol .sbtn{height:46px}
-#ses .row2 .skuchk{display:block;position:relative;cursor:pointer}
-#ses .row2 .skuchk input{position:absolute;opacity:0;width:1px;height:1px;min-width:0;padding:0;margin:0}
-#ses .row2 .skuchk span{display:flex;align-items:center;justify-content:center;gap:3px;height:26px;border-radius:9px;border:1px solid var(--line);background:var(--in);color:var(--mu);font-weight:800;font-size:11px}
-#ses .row2 .skuchk span::before{content:'';width:9px;height:9px;border-radius:3px;border:1.5px solid currentColor;flex:none}
-#ses .row2 .skuchk input:checked+span{background:var(--pr);color:#fff;border-color:transparent}
-#ses .row2 .skuchk input:checked+span::before{content:'✓';width:auto;height:auto;border:0;background:none;font-size:11px;line-height:1}
+/* SKU nằm trong nút ✓ (chỉ ScanBarcode) */
+#codeok small{display:none}
+#ses .row2 #codeok.hassku{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#ses .row2 #codeok.hassku svg{width:19px;height:19px}
+#ses .row2 #codeok.hassku small{display:block;font-size:9.5px;font-weight:900;line-height:1.2;letter-spacing:.04em;padding:0 4px;border-radius:5px;border:1px solid #fff8;opacity:.75}
+#ses .row2 #codeok.sku{background:#d97706!important}
+#ses .row2 #codeok.sku small{background:#fff;color:#b45309;border-color:#fff;opacity:1}
 </style>
 </head><body>
 
@@ -1054,7 +1052,7 @@ video::-webkit-media-controls,video::-webkit-media-controls-panel,video::-webkit
 
 <section class="scr" id="ses"><div class="hd"><button class="bk ib"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button><span id="sname" onclick="renameSes()"></span><input id="snin" class="nin" maxlength="60" style="display:none"><button class="ib plus" onclick="newHere()" aria-label="Tạo phiên mới"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button><button class="ib" onclick="go('set')" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button><button class="ib" onclick="openList(cur&&cur.type||'kk')" aria-label="Danh sách phiên"><svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r=".6"/><circle cx="3.5" cy="12" r=".6"/><circle cx="3.5" cy="18" r=".6"/></svg></button></div>
 <div class="cam" id="cam1"><div class="frame"><i></i></div><div class="ctl"><button class="cb tcb" onclick="torch()" aria-label="Đèn flash"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/></svg></button></div><div class="zbar"></div><div class="ocrb"></div><div class="camov" onclick="enableCam()"></div></div>
-<div class="row2"><input id="code" inputmode="numeric" placeholder="Code" autocomplete="off" enterkeyhint="next"><div class="okcol"><button class="ib sbtn" id="codeok" aria-label="Xác nhận mã"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></button><label class="skuchk" id="skuw" style="display:none"><input type="checkbox" id="skuck"><span>SKU</span></label></div><input id="qty" type="number" value="1" min="1" placeholder="SL"></div>
+<div class="row2"><input id="code" inputmode="numeric" placeholder="Code" autocomplete="off" enterkeyhint="next"><button class="ib sbtn" id="codeok" aria-label="Xác nhận mã"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><small>SKU</small></button><input id="qty" type="number" value="1" min="1" placeholder="SL"></div>
 <div class="ln"><span id="sp" style="color:var(--ok)">SP: -</span><span id="gia" class="pc">Giá: -</span></div>
 <div class="row" id="holdrow" style="display:none"><button class="big" id="hold" style="margin:0">✋ GIỮ ĐỂ QUÉT MÃ</button></div>
 <div class="tbar"><span class="tot" id="tot">Tổng Record: <b id="totn">0</b></span>
@@ -1910,7 +1908,7 @@ function qkHide(){askTok++;askBusy=false;lastT=Date.now();$('qk').style.display=
 function qkOk(){const n=+QK.s||1,c=QK.c,box=QK.box;qkHide();QTYF=1;add(c,n,1,box)}
 function qkCancel(){qkHide();$('code').value=''}
 /* Scan N khi NHẬP TAY mã: gõ mã → Enter/✓ → con trỏ nhảy sang ô SL (bàn phím số của máy) → gõ số → Enter */
-function codeSubmit(){if(askBusy&&QK.manual){manualDone();return}let c=$('code').value.trim();if(!c)return;if($('skuck').checked){c=skuCode(c);if(!c)return}if(CFG.scanN)askManual(c);else{QTYF=1;add(c,+$('qty').value||1,1)}}
+function codeSubmit(){if(askBusy&&QK.manual){manualDone();return}let c=$('code').value.trim();if(!c)return;if(SKUM){c=skuCode(c);if(!c)return}if(CFG.scanN){const n=+$('qty').value;if(n>0){QTYF=1;add(c,n,1);$('qty').value=''}else askManual(c)}else{QTYF=1;add(c,+$('qty').value||1,1)}}
 function askManual(c){askBusy=true;QK={c,box:null,s:'',manual:true};const L=lookup(c);$('sp').textContent='SP: '+(L.name||'Không có trong danh mục');$('gia').textContent='Giá: '+(L.list?fmt(L.list):'-');
  const q=$('qty');q.readOnly=false;q.setAttribute('inputmode','numeric');q.value='';q.classList.add('qa');setTimeout(()=>{try{q.focus();q.select&&q.select()}catch(e){}},30)}
 function manualDone(){const n=+$('qty').value||1,c=QK.c,box=QK.box;askBusy=false;QK={c:'',box:null,s:'',manual:false};$('qty').classList.remove('qa');qtyVis();QTYF=1;add(c,n,1,box);try{if(box)$('qty').blur();else $('code').focus()}catch(e){}}
@@ -1927,9 +1925,13 @@ async function skuWeb(r,ses){if(!navigator.onLine||!/\/macros\//.test(LIVE_LINK)
  try{const j=await liveFetch(r.c);if(!j||!j.success||!ses.rows.includes(r))return;
   r.live={n:j.tenHang||'',p:num(j.giaBan),k:num(j.giaKM),t:j.ton306,d:j.dateRange||''};if(j.barcode&&!r.b)r.b=j.barcode;saveSS();
   if(cur===ses){if(ses.rows[ses.rows.length-1]===r){$('sp').textContent='SP: '+(r.live.n||r.c);$('gia').textContent='Giá: '+(r.live.p?fmt(r.live.p):'-')}if(HS[HS.length-1]==='ses')renderS()}}catch(e){}}
-function skuUI(){const k=$('skuck'),tc=!!cur&&cur.type==='tc';$('skuw').style.display=tc?'':'none';if(!tc)k.checked=false;const el=$('code');el.placeholder=k.checked?'SKU 7 số':'Code';if(k.checked)el.maxLength=7;else el.removeAttribute('maxlength')}
+var SKUM=false;
+function skuUI(){const tc=!!cur&&cur.type==='tc';if(!tc)SKUM=false;const k=$('codeok');k.classList.toggle('hassku',tc);k.classList.toggle('sku',SKUM);k.setAttribute('aria-pressed',SKUM);const el=$('code');el.placeholder=SKUM?'SKU 7 số':'Code';if(SKUM)el.maxLength=7;else el.removeAttribute('maxlength')}
+/* Nút ✓: ô mã trống thì bật/tắt SKU (chỉ ScanBarcode), có mã thì xác nhận */
+function okTap(){const m=askBusy&&QK.manual;if(!m&&!$('code').value.trim()){if(cur&&cur.type==='tc'){SKUM=!SKUM;skuUI()}return}
+ const n=cur.rows.length;codeSubmit();if(!m&&!askBusy&&cur.rows.length>n){const a=document.activeElement;if(a&&(a.id==='code'||a.id==='qty'))a.blur()}}
 async function bgOCR(r,box){const sku=await resolve7(r.c,box,false);if(sku){r.s=sku;rememberSku(r.c,sku);saveSS();fb(true,'sku');if(HS[HS.length-1]==='ses')renderS()}}
-$('code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();codeSubmit()}};$('code').addEventListener('input',manualCancel);$('codeok').onclick=codeSubmit;
+$('code').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();codeSubmit()}};$('code').addEventListener('input',manualCancel);$('codeok').onclick=okTap;$('codeok').onmousedown=e=>e.preventDefault();$('qty').addEventListener('focus',function(){setTimeout(()=>{try{this.select()}catch(e){}},0)});
 $('qty').onkeydown=e=>{if(e.key==='Enter'&&askBusy&&QK.manual){e.preventDefault();manualDone()}};
 const hb=$('hold');['pointerdown','touchstart'].forEach(e=>hb.addEventListener(e,ev=>{ev.preventDefault();scanning=true;hb.classList.add('hot')}));
 ['pointerup','pointerleave','touchend','touchcancel'].forEach(e=>hb.addEventListener(e,()=>{scanning=false;hb.classList.remove('hot')}));
@@ -2548,7 +2550,7 @@ show();
 })();
 </script>
 <script>
-/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-42): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
+/* ===== BẢN ĐO CHẨN ĐOÁN (DIAG-43): bảng số liệu luôn hiện, chỉ để chụp màn hình gửi phân tích ===== */
 (function(){
 const D={fr:0,t:0,tD:0,tBd:0,tV:0,tZ:0,nBd:0,nV:0,c:{none:0,cross:0,rd:0,ean:0,zx:0},ok:{cross:0,rd:0,ean:0,zx:0,ean2:0},rf:0,rfT:0,rej:0,wrong:0,gap:0,gapMax:0,log:[],t0:Date.now(),tZ:0,roi:'—',bdLen:-1,ivs:[]};
 const FR=[],EV=[],SLOW=[];try{const o=JSON.parse(localStorage.getItem('scan_slow')||'[]');if(Array.isArray(o))o.forEach(x=>SLOW.push(x))}catch(e){}let stuckDone=false;
@@ -2592,7 +2594,7 @@ function snap(why,n){const rows=FR.filter(f=>f[0]>n-6000).map(f=>{const dt=((f[0
  SLOW.unshift(['=== '+why+' ('+new Date(n).toLocaleTimeString()+')','máy: '+ua.slice(0,110),'camera: '+(s.width||'?')+'x'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'-')+' AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):''),'vùng đọc: '+D.roi+' · bộ đọc: '+(bd?'BarcodeDetector':'ZXing')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),'TB/khung '+Math.round(D.tD/(D.fr||1))+'ms · detect '+(D.nBd?Math.round(D.tBd/D.nBd):0)+'ms','khung 6s trước đó (thời gian so với lúc kết thúc | loại | ms | độ nét | bd=số mã máy đọc thấy):'].concat(rows.slice(-45),ev.length?['sự kiện: '+ev.join(' ; ')]:[]).join('\n'));if(SLOW.length>6)SLOW.pop();try{localStorage.setItem('scan_slow',JSON.stringify(SLOW))}catch(e){}}
 function upd(){if(!tFirst&&D.gap>4000&&!stuckDone&&D.fr>20){stuckDone=true;snap('4s KHÔNG RA MÃ (nếu lúc này tem đang rõ & để yên thì đây là ca lỗi)',Date.now())}if(D.gap===0)stuckDone=false;const{s,c}=st(),n=D.fr||1,iv=D.ivs.length?D.ivs.reduce((a,b)=>a+b,0)/D.ivs.length:0;const okN=D.ok.cross+D.ok.rd+D.ok.ean+D.ok.zx;
  const ua=navigator.userAgent,dev=/iPhone|iPad/.test(ua)?'iPhone':(/Android/.test(ua)?(ua.match(/Android[^;]*;\s*([^)]*)\)/)||[])[1]||'Android':'PC');
- P.textContent=['DIAG-42 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
+ P.textContent=['DIAG-43 · '+dev+' · '+(/SamsungBrowser/.test(ua)?'SamsungInternet':(/CriOS|Chrome/.test(ua)?'Chrome':'Safari'))+' · '+Math.round((Date.now()-D.t0)/1000)+'s',
  'Bộ đọc: '+(bd?'BarcodeDetector':'ZXing(JS)')+' · ZXingLib '+(typeof ZXing!=='undefined'?'có':'THIẾU'),
  'Camera: '+(s.width||'?')+'×'+(s.height||'?')+' @'+Math.round(s.frameRate||0)+'fps · zoom '+(s.zoom!=null?(+s.zoom).toFixed(1):'—')+' · AF '+(s.focusMode||'?')+(s.focusDistance!=null?' d='+(+s.focusDistance).toFixed(2):'')+(c.focusMode?' ['+[].concat(c.focusMode).join(',')+']':'')+' · '+(CAPS&&CAPS.zoom?'zoom máy '+CAPS.zoom.min+'–'+CAPS.zoom.max:'KHÔNG có zoom máy')+' · số ×'+(+DZ).toFixed(1),
  'Vùng đọc: '+D.roi,
@@ -2607,7 +2609,7 @@ setInterval(upd,500);upd();
 })();
 </script>
 <script>
-/* ===== Tự zoom (DIAG-42): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
+/* ===== Tự zoom (DIAG-43): (1) theo kích thước mã đã nhận diện, (2) tùy chọn: dò 2×→3× khi máy đứng yên mà chưa thấy mã ===== */
 (function(){
 const A={base:null,mode:'',last:0,n:0,small:0,seen:0,userAt:0,self:0,moveAt:0,pz:0,pAt:0,prev:null};
 const cz=document.createElement('canvas');cz.width=32;cz.height=18;const zx=cz.getContext('2d',{willReadFrequently:true});
@@ -2700,11 +2702,10 @@ window.c128Try=function(r){try{if(typeof ZXing==='undefined'||!r||!window.enhTry
 })();
 </script>
 <script>
-/* ô SKU không nhớ trạng thái: vào lại phiên là bỏ tick */
+/* SKU không nhớ trạng thái: vào lại phiên là tắt */
 (function(){let sid=null;const g=go,r=renderS;
-go=function(id){if(id==='ses'&&$('skuck').checked){$('skuck').checked=false;$('code').value=''}const x=g.apply(this,arguments);if(id==='ses')skuUI();return x};
-renderS=function(){if(cur&&cur.id!==sid){sid=cur.id;$('skuck').checked=false}const x=r.apply(this,arguments);skuUI();return x};
-$('skuck').addEventListener('change',()=>{$('code').value='';skuUI()});})();
+go=function(id){if(id==='ses'&&SKUM){SKUM=false;$('code').value=''}const x=g.apply(this,arguments);if(id==='ses')skuUI();return x};
+renderS=function(){if(cur&&cur.id!==sid){sid=cur.id;SKUM=false}const x=r.apply(this,arguments);skuUI();return x};})();
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
 </body></html>
