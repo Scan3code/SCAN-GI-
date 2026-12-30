@@ -1137,7 +1137,7 @@ let _db;const idb=()=>_db=_db||new Promise((res,rej)=>{try{const r=indexedDB.ope
 const kv=(k,val)=>new Promise(res=>{idb().then(d=>{const o=d.transaction('k',val===undefined?'readonly':'readwrite').objectStore('k'),r=val===undefined?o.get(k):o.put(val,k);r.onsuccess=()=>res(r.result);r.onerror=()=>res()}).catch(()=>res())});
 const saveCfg=()=>kv('cfg',CFG),saveSS=()=>kv('ss',SS.filter(s=>!isJunk(s))),saveDB=()=>kv('db',DB);
 function index(){catBar={};catSku={};proSku={};DB.cat.forEach(r=>{if(r.b)catBar[key(r.b)]=r;if(r.s)catSku[r.s]=r});DB.promo.forEach(r=>(proSku[r.s]=proSku[r.s]||[]).push(r));buildVend();
- const t=`Đã có ${DB.cat.length} sản phẩm | ${DB.promo.length} dòng KM${DB.t?' | Cập nhật '+fd(DB.t):''}`;$('stat').textContent=t;$('stat2').textContent=t;const s3=$('stat3');if(s3){const nv=DB.cat.filter(r=>r.v).length;s3.innerHTML=`Sản phẩm có vendor: <b>${nv}</b> / ${DB.cat.length}<br>Luật giảm theo vendor: <b>${(DB.vr||[]).length}</b><br>Đầu mã 893 đã ghép vendor: <b>${Object.keys(PFX).length}</b>`}}
+ const t=`Đã có ${DB.cat.length} sản phẩm | ${DB.promo.length} dòng KM${DB.t?' | Cập nhật '+fd(DB.t):''}`;$('stat').textContent=t;$('stat2').textContent=t;const s3=$('stat3');if(s3){const nv=DB.cat.filter(r=>r.v).length;s3.innerHTML=`Sản phẩm có vendor: <b>${nv}</b> / ${DB.cat.length}<br>Luật giảm theo vendor: <b>${(DB.vr||[]).length}</b><br>Đầu 9 số (893) đã ghép vendor: <b>${Object.keys(PFX).length}</b>`}}
 /* data import */
 const fc=(h,...k)=>h.findIndex(x=>k.some(y=>x.includes(y)));
 /* ===== GIẢM GIÁ THEO VENDOR ===== */
@@ -1181,17 +1181,21 @@ function loadVR(body,h,c,g){DB.vr=[];let vi=fc(h,'vendor','nha cung cap','ncc');
  body.forEach(r=>{if(/^\d{7}$/.test(String(g(r,c.s)).trim()))return;
   const vs=uq(String(g(r,vi)).split(/\D+/).filter(t=>/^\d{4,6}$/.test(t)));if(!vs.length)return;
   const rl=parseRule(g(r,c.n),r.map(x=>x==null?'':String(x)),g(r,c.d));if(rl){rl.v=vs;rl.id=DB.vr.length;DB.vr.push(rl)}})}
-/* Ghép 7 số đầu mã vạch 893xxxx -> mã vendor (tự học từ danh mục + từ các lần đọc 7 số trên tem) */
+/* Ghép 9 số đầu mã vạch 893xxxx -> mã vendor (tự học từ danh mục + từ các lần đọc 7 số trên tem) */
 function buildVend(){PFX={};VRM={};const cnt={};
- DB.cat.forEach(r=>{if(r.v&&/^893\d{10}$/.test(r.b)){const p=r.b.slice(0,7),o=cnt[p]||(cnt[p]={});o[r.v]=(o[r.v]||0)+1}});
+ DB.cat.forEach(r=>{if(r.v&&/^893\d{10}$/.test(r.b)){const p=r.b.slice(0,9),o=cnt[p]||(cnt[p]={});o[r.v]=(o[r.v]||0)+1}});
  Object.keys(cnt).forEach(p=>{const e=Object.entries(cnt[p]).sort((a,b)=>b[1]-a[1]),m=e[0][1];PFX[p]=e.filter(x=>x[1]>=Math.max(1,m*.2)).map(x=>x[0])});
- const px=DB.px||{};Object.keys(px).forEach(p=>{PFX[p]=uq((PFX[p]||[]).concat(px[p]))});
+ const px=DB.px||{};Object.keys(px).filter(p=>p.length===9).forEach(p=>{PFX[p]=uq((PFX[p]||[]).concat(px[p]))});
  (DB.vr||[]).forEach(r=>{const o=Object.assign({},r,{rx:r.kw.map(kwRx)});r.v.forEach(v=>(VRM[v]=VRM[v]||[]).push(o))})}
-function learnPfx(bc,sku){const c=catSku[sku];if(!(c&&c.v&&/^893\d{10}$/.test(bc)))return;const p=bc.slice(0,7);DB.px=DB.px||{};const a=DB.px[p]||(DB.px[p]=[]);if(a.indexOf(c.v)<0){a.push(c.v);saveDB();buildVend()}}
+function learnPfx(bc,sku){const c=catSku[sku];if(!(c&&c.v&&/^893\d{10}$/.test(bc)))return;const p=bc.slice(0,9);DB.px=DB.px||{};const a=DB.px[p]||(DB.px[p]=[]);if(a.indexOf(c.v)<0){a.push(c.v);saveDB();buildVend()}}
+/* Tên có Co.op các kiểu (coop, co.op, co-op, co op, Co.opmart, C.Select). Không bỏ dấu để "có ốp" không bị nhầm */
+const COOP_TEN=/(?<![\p{L}\p{N}])(co[\s.\-']?op(?:\s?(?:mart|food|select|happy|finest|smile|xtra))?(?!\p{L})|c\.\s?select)/iu;
+function isCoopName(t){return COOP_TEN.test(String(t||'').normalize('NFC'))}
 /* Tính các dòng giá giảm theo vendor cho 1 sản phẩm (trả về dòng giống dòng KM để dùng chung với phần hiển thị / trùng CTKM / giỏ hàng) */
 function vendRows(code,cat,sku,nm,list){const out=[];if(!list||!(cat||nm))return out;
+  if(isCoopName(nm)||isCoopName(cat&&cat.n))return out; /* hàng Co.op không giảm theo vendor */
  let vs=cat&&cat.v?[cat.v]:[];
- if(!vs.length){const b=/^893\d{10}$/.test(code)?code:(cat&&/^893\d{10}$/.test(cat.b)?cat.b:'');if(b)vs=PFX[b.slice(0,7)]||[]}
+ if(!vs.length){const b=/^893\d{10}$/.test(code)?code:(cat&&/^893\d{10}$/.test(cat.b)?cat.b:'');if(b)vs=PFX[b.slice(0,9)]||[]}
  if(!vs.length)return out;
  const n=norm((nm||'')+' '+(cat&&cat.n||'')),dp=String(cat&&cat.d||'').replace(/\s+/g,''),seen={};
  vs.forEach(v=>(VRM[v]||[]).forEach(r=>{if(seen[r.id])return;seen[r.id]=1;
@@ -1951,7 +1955,7 @@ function setTot(n,anim){const el=$('totn');if(!el)return;cancelAnimationFrame(TO
 function renderS(){const s=cur;propLive(s);$('sname').textContent=s.name;{const same=TOTS===s;TOTS=s;setTot(s.rows.length,same)}
  const el=$('slist');el.innerHTML=s.rows.map((r,i)=>rowHTML(r,i,i===s.rows.length-1)).reverse().join('');bindRows(el,s)}
 function vendOf(r,L){const c2=r.s&&catSku[r.s];if(c2&&c2.v)return c2.v;if(L.cat&&L.cat.v)return L.cat.v;
- const b=[r.b,r.c,L.cat&&L.cat.b].map(x=>String(x||'').replace(/\D/g,'')).find(x=>/^893\d{10}$/.test(x));if(b){const a=PFX[b.slice(0,7)];if(a&&a.length)return a[0]}return ''}
+ const b=[r.b,r.c,L.cat&&L.cat.b].map(x=>String(x||'').replace(/\D/g,'')).find(x=>/^893\d{10}$/.test(x));if(b){const a=PFX[b.slice(0,9)];if(a&&a.length)return a[0]}return ''}
 function togV(k){CFG[k]=CFG[k]?0:1;if(k==='vshow'&&!CFG.vshow)CFG.vsort=0;saveCfg();renderD()}
 function agg(s){const m=new Map();s.rows.forEach(r=>{const L=lookup(r.c),lv=r.live,sk=r.s||L.sku,k=sk||r.c;const o=m.get(k)||{k,sku:sk,n:L.name||'',q:0,p:L.list||0,l:L};if(lv&&lv.n&&!L.name&&!o.lv){o.lv=lv;o.n=lv.n;o.p=lv.p||lv.k||0}const bi=bcOf(r,L,sk||'');if(!o.v){const vv=vendOf(r,L);if(vv)o.v=vv}if(!o.b&&bi.ok)o.b=bi.ok;if(!o.raw&&bi.raw)o.raw=bi.raw;o.q+=r.q;m.set(k,o)});return Array.from(m.values())}
 function bcOf(r,L,sk){let raw='';for(const c of [r.b,r.c,L.cat&&L.cat.b]){const d=String(c||'').replace(/\D/g,'');if(!d||d===sk)continue;if(/^\d{13}$/.test(d)&&eanOK(d))return{ok:d,raw:d};if(!raw)raw=d}return{ok:'',raw}}
